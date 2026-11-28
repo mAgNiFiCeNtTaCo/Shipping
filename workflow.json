@@ -1043,6 +1043,31 @@
           ]
         }
       ]
+    },
+    {
+      "title": "Envelope tracking filled in from the saved packing slips",
+      "date": "2026-11-28",
+      "summary": "After the first post office visit on the new phone code, 17 envelopes had no tracking; the same session traced it to labels made before History kept barcode numbers and added a lookup in the saved slip PDFs (244 tests, 1.1.15).",
+      "stages": [
+        {
+          "name": "Solo",
+          "kind": "solo",
+          "sessions": [
+            {
+              "id": "e41cb2ca",
+              "role": "Builder",
+              "start": "2026-11-28T11:45",
+              "end": "2026-11-28T12:40",
+              "did": "Checked History, links and photos; app.js fillBarcodesFromFolder + button, serve.py slip-files all=1; 1 test; verified on the real History copy",
+              "outcome": "done",
+              "files": 7
+            }
+          ]
+        }
+      ],
+      "lessons": [
+        "Check the saved records before answering: the first answer (ground packages had no tracking) was wrong; they had it."
+      ]
     }
   ]
 }

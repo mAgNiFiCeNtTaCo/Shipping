@@ -7,7 +7,7 @@ stamps, and the TCGplayer import file that marks the batch shipped.
 ## Where it stands (2026-11-28)
 - Working and in daily use: real thermal labels printed and real phone photos/scans sent 2026-10-20; TCGplayer
   import confirmed 2026-10-25; real packing slip read correctly 2026-10-26. Every part has now met real data.
-- **Version 1.1.14** (built and published 2026-11-28, latest on GitHub: review fixes rounds 0-2 + own window / browser choice; 1.1.13 was built but never published); never publish 1.1.9. Windows installer for other people:
+- **Version 1.1.15** built 2026-11-28 (envelope tracking from the saved slips; not published). **1.1.14** (built and published 2026-11-28, latest on GitHub: review fixes rounds 0-2 + own window / browser choice; 1.1.13 was built but never published); never publish 1.1.9. Windows installer for other people:
   `dist\ShipDesk-Setup-<version>.exe` (13 MB, own Python, per-user, no admin), every build kept in `dist\` (log
   `dist\builds.json`). Every /save-progress builds a new one when something changed (`tools/build_installer.py
   --if-changed --test`). MIT licence. Published: https://github.com/mAgNiFiCeNtTaCo/Shipping/releases (v1.0.0, v1.1.0, v1.1.1, v1.1.3, v1.1.4, v1.1.5, v1.1.6, v1.1.10, v1.1.11, v1.1.12, v1.1.14 = latest; 1.1.2 and 1.1.7-1.1.9 skipped). A fresh install sets itself up
@@ -17,7 +17,7 @@ stamps, and the TCGplayer import file that marks the batch shipped.
   18 checks).
 - Runs in the background (no window) and starts with Windows; on/off switch + "Start with Windows" box at the top of
   the page, or `Start Ship Desk.bat` / `Stop Ship Desk.bat` -> http://127.0.0.1:5091/ . Works offline.
-- Tests: `python tools/test.py` = **243 passed, 0 failed** (2026-11-28: 220 in the browser + 23 server checks);
+- Tests: `python tools/test.py` = **244 passed, 0 failed** (2026-11-28: 221 in the browser + 23 server checks);
   `tools/test_installer.py` 17 checks.
 - TCGplayer's own Order List export dropped on the page is checked against Ship Desk (forgotten uploads go back in the
   import file, missed and canceled orders listed); History has a "Not sent to TCGplayer yet" filter.
@@ -40,6 +40,22 @@ stamps, and the TCGplayer import file that marks the batch shipped.
   on (tailnet only, https://<pc>.<tailnet>.ts.net:5091/phone.html).
 
 ## Log
+### 2026-11-28: envelope tracking filled in from the packing slips in the folder; 1.1.15
+- User, after the first post office visit with the new phone code (45 post office photos in 8 minutes, one per
+  order, all on the right orders): the tracking seemed missing. Checked the saved History, links.json and
+  photos.json. The 7 ground packages had their tracking all along (linked when their mailer barcodes were scanned
+  on 11-26/27; my first answer, that they had none, was wrong). **17 envelope orders** were marked shipped with no
+  tracking: their labels were made 11-24..11-26, before History kept `r.barcode`, though every one has a slip with
+  a barcode in Saved\Packing slips (checked with PyMuPDF: 17 of 17).
+- Fix (3532b15): app.js `fillBarcodesFromFolder` reads the folder's slip PDFs (`/api/slip-files?all=1`, Archive
+  too) and fills `r.barcode`, and tracking on shipped orders; runs after phone notes mark orders shipped, at page
+  start and from **Find envelope tracking in my packing slips** on History. 1 new test -> **244 passed**.
+- Confirmed on the real data after the user's reload: History copy of 12:33 has all 38 orders shipped today with
+  tracking (0 without).
+- **1.1.15 built**: installer test over 1.1.14 and zip test all good. Not published (the user's call).
+- Open: round 3 of the review; the 7 ground orders and today's envelopes still have to go to TCGplayer (import file).
+- Resources: see the brain's RESOURCES.md for this save's snapshot.
+
 ### 2026-11-28: GitHub page screenshots retaken; the screenshot tool runs on a private copy
 - User asked to sync GitHub (already level: 024b927, 1.1.14 latest), then to retake the screenshots. All 36 in
   `docs/screens` and the crops in `docs/readme` redone with sample orders (ad5689f).
