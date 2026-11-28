@@ -26,6 +26,10 @@ export const FORMATS = [
     slipSize: LETTER, hint: "Full-sheet labels or plain paper." },
   { id: "letter2", label: "Letter paper, 2 labels per page (half sheets)", pageSize: LETTER, perPage: 2,
     slipSize: LETTER, hint: "Half-sheet labels, or cut along the dashed line." },
+  // Two half-sheet labels drawn a quarter turn: each half sheet is used as a tall 5.5 x 8.5 in label (peel-off
+  // half-sheet labels that go on a package the tall way). The PDF page stays an upright letter page.
+  { id: "letter2side", label: "Letter paper, 2 labels per page, sideways (tall labels)", pageSize: LETTER, perPage: 2, sideways: true,
+    slipSize: LETTER, hint: "Each half sheet is a tall 5.5 x 8.5 in label, with the address reading along the long side. Cut along the dashed line." },
   { id: "letter3", label: "Letter paper, 3 labels per page (thirds)", pageSize: LETTER, perPage: 3,
     slipSize: LETTER, hint: "Cut along the dashed lines." },
   { id: "letter4", label: "Letter paper, 4 labels per page (quarters)", pageSize: LETTER, perPage: 4,
@@ -399,7 +403,8 @@ function drawLabel(doc, ctx, o, box) {
   const imb = imbFor(o, iw);
   const imbH = imb ? IMB_ROOM : 0;
   const maxH = Math.max(0.2, areaBottom - areaTop - tagH - imbH);
-  const startPt = Math.min(19 * u, 28);
+  // (A full letter sheet has room for a much bigger address: up to 40 pt there, 28 pt elsewhere.)
+  const startPt = w >= 8 && h >= 10 ? 40 : Math.min(19 * u, 28);
   const fit = fitBlock(doc, ctx, shipToLines(o), maxW, maxH, startPt, 7);
   const blockH = tagH + fit.height + imbH;
   const by = areaTop + Math.max(0, (areaBottom - areaTop - blockH) / 2);
@@ -827,6 +832,13 @@ export function renderPdf(orders, opts = {}) {
       if (fmt.sideways) sideways(doc, 0.16, (box) => drawLabel(doc, ctx, o, box));
       else drawLabel(doc, ctx, o, { x: 0, y: 0, w, h, pad: 0.16 });
     }
+  } else if (format === "letter2side") {
+    const [W, H] = LETTER;
+    orders.forEach((o, i) => {
+      if (i % 2 === 0) { page(LETTER); dashed(doc, 0.15, H / 2, W - 0.15, H / 2); }
+      // In the turned (11 x 8.5) frame the two labels sit side by side; on the page they are the two half sheets.
+      sideways(doc, 0.3, (box) => drawLabel(doc, ctx, o, { x: (i % 2) * box.w / 2, y: 0, w: box.w / 2, h: box.h, pad: 0.3 }));
+    });
   } else if (format === "envelope10") {
     for (const o of orders) {
       page(ENVELOPE);

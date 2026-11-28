@@ -175,8 +175,8 @@ Pirate Ship's Shipments export -> tracking numbers (added 2026-10-25).
 `opts`:
 ```js
 {
-  format: "thermal4x6" | "thermal6x4" | "thermalCut" | "thermalEnvelope" | "letter1" | "letter2" | "letter3" | "letter4"
-        | "labelSlip" | "envelopeCut" | "avery5160" | "envelope10",   // render.js FORMATS (12)
+  format: "thermal4x6" | "thermal6x4" | "thermalCut" | "thermalEnvelope" | "letter1" | "letter2" | "letter2side" | "letter3" | "letter4"
+        | "labelSlip" | "envelopeCut" | "avery5160" | "envelope10",   // render.js FORMATS (13)
   slips: true,              // also print packing slips (separate pages; for labelSlip they share the page)
   returnAddress: { name, phone, street, street2, city, state, zip },  // phone optional
   boldReturn: false,        // bold return address (darker on thermal)
@@ -197,7 +197,8 @@ Formats:
   dashed fold/cut line.
 - `avery5160`: 30 per sheet (3 x 10), label 2.625" x 1", top margin 0.5", left 0.1875", column pitch 2.75",
   row pitch 1"; ship-to only, text shrinks to fit. Slips on letter pages after.
-- Added since: `thermal6x4` (an upright 4x6 page with the layout turned), and the envelope labels to cut out for
+- Added since: `thermal6x4` (an upright 4x6 page with the layout turned), `letter2side` (two half sheets, each drawn
+  a quarter turn as a tall 5.5 x 8.5 label), and the envelope labels to cut out for
   TCGplayer's tracked envelopes: `thermalCut` (2 per 4x6), `thermalEnvelope` (one 6 x 4 per 4x6) and `envelopeCut`
   (8 per letter page), drawn by `drawCutLabel` with the USPS barcode (`order.imb`) above the name. Design option
   `orderQr` prints the order's QR code (not on Avery).

@@ -33,7 +33,7 @@ EDGE = next(p for p in [r"C:\Program Files (x86)\Microsoft\Edge\Application\msed
 
 # format id -> (page width, page height) in inches
 FORMATS = {
-    "thermal4x6": (4, 6), "thermal6x4": (4, 6), "thermalCut": (4, 6), "thermalEnvelope": (4, 6), "letter1": (8.5, 11), "letter2": (8.5, 11), "letter3": (8.5, 11), "letter4": (8.5, 11),
+    "thermal4x6": (4, 6), "thermal6x4": (4, 6), "thermalCut": (4, 6), "thermalEnvelope": (4, 6), "letter1": (8.5, 11), "letter2": (8.5, 11), "letter2side": (8.5, 11), "letter3": (8.5, 11), "letter4": (8.5, 11),
     "labelSlip": (8.5, 11), "envelopeCut": (8.5, 11), "avery5160": (8.5, 11), "envelope10": (9.5, 4.125),
 }
 

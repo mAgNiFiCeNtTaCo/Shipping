@@ -39,7 +39,7 @@ const LONG = makeOrder(0, {
 });
 
 function labelPages(id, n) {
-  const per = { thermalCut: 2, letter1: 1, letter2: 2, letter3: 3, letter4: 4, envelopeCut: 8, avery5160: 30 }[id];
+  const per = { thermalCut: 2, letter1: 1, letter2: 2, letter2side: 2, letter3: 3, letter4: 4, envelopeCut: 8, avery5160: 30 }[id];
   return per ? Math.ceil(n / per) : n;
 }
 const slipSize = (id) => (id.startsWith("thermal") ? [4, 6] : [8.5, 11]);
@@ -117,7 +117,7 @@ async function centerPixel(page) {
 
 const tests = {
   "FORMATS has every contract format with label, page size and labels per page": async () => {
-    eq(FORMATS.map((f) => f.id), ["thermal4x6", "thermal6x4", "thermalCut", "thermalEnvelope", "letter1", "letter2", "letter3", "letter4", "labelSlip", "envelopeCut", "avery5160", "envelope10"]);
+    eq(FORMATS.map((f) => f.id), ["thermal4x6", "thermal6x4", "thermalCut", "thermalEnvelope", "letter1", "letter2", "letter2side", "letter3", "letter4", "labelSlip", "envelopeCut", "avery5160", "envelope10"]);
     eq(FORMATS.find((f) => f.id === "thermalCut").perPage, 2);
     eq(FORMATS.find((f) => f.id === "envelopeCut").perPage, 8);
     for (const f of FORMATS) {

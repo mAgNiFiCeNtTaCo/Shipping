@@ -137,7 +137,8 @@ files folder; a problem that stops it from starting also pops up. No internet ne
 | Thermal label 4 x 6 in | One label per 4x6 label (Rollo, MUNBYN, Dymo and similar). Packing slips come after, also 4x6. |
 | Thermal label 6 x 4 in, landscape | The same 4x6 label with the address turned sideways (reads along the long side). The PDF page is a normal upright 4x6, so the printer prints it whole; packing slips come after, upright. |
 | Thermal label 4 x 6 in, 2 envelope labels to cut apart | Two 4 x 3 in labels on each 4x6 label, a dashed line between them: cut and stick one on each plain envelope. Return address, order QR code, TCGplayer's tracked-envelope barcode and the buyer's address. |
-| Letter paper, 1 / 2 / 3 / 4 labels per page | Full sheet, halves, thirds or quarters, with dashed cut lines. |
+| Letter paper, 1 / 2 / 3 / 4 labels per page | Full sheet, halves, thirds or quarters, with dashed cut lines. The full-sheet label prints the buyer's address extra large. |
+| Letter paper, 2 labels per page, sideways | Two half sheets used the tall way: each is a 5.5 x 8.5 in label with the address reading along the long side. |
 | Letter paper, label + packing slip | Label on the top half, packing slip on the bottom half of each page. |
 | Thermal label 6 x 4 in, landscape envelope label | The same envelope label, bigger: one per 4x6 label, turned sideways (6 x 4 in), no cutting. Fits a #10 envelope. |
 | Letter paper, envelope labels to cut out | The same small envelope label, 8 per page (4.25 x 2.75 in each) with dashed cut lines. |
