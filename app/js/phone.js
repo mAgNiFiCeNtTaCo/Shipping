@@ -293,7 +293,9 @@ const STORAGE_TROUBLE = "Photo NOT saved: this phone's storage has a problem. Cl
 // ---------- taking photos ----------
 
 /** A JPEG no bigger than MAX_SIDE, plus a small preview. Pictures the browser can't draw go as they are. */
-async function prepare(file) {
+async function prepare(file, asIs = false) {
+  // asIs: the camera screen's own picture, already a JPEG of the right size: only its small preview is made (it used
+  // to be drawn and packed a second time, which cost time on every shot).
   const url = URL.createObjectURL(file);
   try {
     const img = new Image();
@@ -304,8 +306,8 @@ async function prepare(file) {
     const c = document.createElement("canvas");
     c.width = Math.max(1, Math.round(w * s));
     c.height = Math.max(1, Math.round(h * s));
-    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-    const blob = await new Promise((resolve) => c.toBlob(resolve, "image/jpeg", 0.85));
+    if (!asIs) c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    const blob = asIs ? file : await new Promise((resolve) => c.toBlob(resolve, "image/jpeg", 0.85));
     const t = document.createElement("canvas");
     const ts = 200 / Math.max(w, h);
     t.width = Math.max(1, Math.round(w * ts));
@@ -326,7 +328,7 @@ const orderLabel = (o) => (!o ? "" : o.id ? o.id
 const idText = (o) => o.id || (o.source === "mailer" ? "No order # yet" : "Pasted address");
 
 /** Put photos in the queue for every picked order, then try to send them (wait = until sent or failed). */
-export async function addFiles(files, { wait = true, kind = state.kind, keys = null } = {}) {
+export async function addFiles(files, { wait = true, kind = state.kind, keys = null, asIs = false } = {}) {
   // kind / keys: the camera screen says which photo and which orders at the moment of the tap (the type and the
   // scanned orders can change while the picture is being saved).
   const orders = state.orders.filter((o) => (keys ? keys.includes(o.key) : state.pick.has(o.key)));
@@ -334,7 +336,7 @@ export async function addFiles(files, { wait = true, kind = state.kind, keys = n
   let added = 0, trouble = false;
   for (const file of [...(files || [])]) {
     let prepared;
-    try { prepared = await prepare(file); } catch { toast(`${file.name || "That file"} isn't a photo.`); continue; }
+    try { prepared = await prepare(file, asIs); } catch { toast(`${file.name || "That file"} isn't a photo.`); continue; }
     const bytes = await prepared.blob.arrayBuffer();
     const id = newId(), taken = localStamp(), now = Date.now();
     try {
@@ -998,7 +1000,7 @@ export async function shoot() {
   scan.shooting = true;
   try {
     const deg = photoTurn();
-    const blob = await new Promise((r) => grab(video, deg).toBlob(r, "image/jpeg", 0.92));
+    const blob = await new Promise((r) => grab(video, deg).toBlob(r, "image/jpeg", 0.85));
     const v = $("#scanner .scan-view");
     v.classList.add("flash");
     setTimeout(() => v.classList.remove("flash"), 120);
@@ -1007,7 +1009,7 @@ export async function shoot() {
     lsSet(LS.pick, [...state.pick]);
     // Orders this photo marks shipped on the phone's list (for "Undo last photo").
     const opened = post ? target.filter((key) => { const o = state.orders.find((x) => x.key === key); return o && !o.shipped; }) : [];
-    const added = await addFiles([new File([blob], `photo-${Date.now()}.jpg`, { type: "image/jpeg" })], { wait: false, kind, keys: target });
+    const added = await addFiles([new File([blob], `photo-${Date.now()}.jpg`, { type: "image/jpeg" })], { wait: false, kind, keys: target, asIs: true });
     if (!added) {
       if (state.storageTrouble) scanSay(STORAGE_TROUBLE);
       return 0;

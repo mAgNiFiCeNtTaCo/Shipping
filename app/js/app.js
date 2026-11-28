@@ -1689,7 +1689,7 @@ export function showView(name) {
   for (const [id, on] of [["#view-ship", !hist], ["#view-history", hist]]) {
     if (on) $(id).setAttribute("aria-current", "page"); else $(id).removeAttribute("aria-current");
   }
-  if (hist) { renderHistory(); refreshPhotos(); loadBackup(); loadOpenMode(); }
+  if (hist) { renderHistory(); refreshPhotos(); loadBackup(); loadOpenMode(); checkHealth(); }
 }
 
 function bindViews() {
@@ -1764,6 +1764,25 @@ function renderOpenMode() {
   $("#open-text").textContent = !s.canWindow ? `${s.opensIn} can't open a page in its own window (Edge, Chrome, Brave and Vivaldi can), so it opens as a tab.`
     : s.window ? `The Ship Desk icon opens its own ${s.opensIn} window from now on.` : `The Ship Desk icon opens a tab in ${s.opensIn}.`;
   $("#open-text").textContent += " Your History and settings are kept per browser: in another browser, History offers \"Restore the saved copy\" and settings start fresh.";
+}
+
+// ---------- health check (serve.py health): disk space, photos, notes from the phone, backup, History copy ----------
+/** Ask Ship Desk how things stand. show = list every check; otherwise only speak up when something is wrong. */
+export async function checkHealth({ show = false } = {}) {
+  let h = null;
+  try {
+    const r = await shipdeskFetch("api/health");
+    h = r.ok ? await r.json() : null;
+  } catch { h = null; }
+  $("#health-row").hidden = !h;
+  if (!h) return null;
+  const bad = h.checks.filter((c) => !c.ok);
+  $("#health-text").textContent = bad.length ? `${plural(bad.length, "thing")} to look at.` : `All good: ${h.freeGb == null ? "" : h.freeGb + " GB free, "}${plural(h.photos, "photo")} (${h.photoMb} MB).`;
+  if (show || bad.length) {
+    showMsg($("#health-box"), bad.length ? "warn" : "ok", bad.length ? "Ship Desk found something to look at" : "Everything Ship Desk checks is fine",
+      (show ? h.checks : bad).map((c) => `${c.ok ? "✓" : "⚠"} ${c.text}`));
+  } else showMsg($("#health-box"), "", "");
+  return h;
 }
 
 export async function loadBackup() {
@@ -1892,6 +1911,7 @@ function bindUpdates() {
   $("#open-browser").addEventListener("change", (e) => setOpenMode("browser=" + encodeURIComponent(e.target.value)));
   $("#open-window").addEventListener("change", (e) => setOpenMode("window=" + (e.target.checked ? "1" : "0")));
   $("#open-now").addEventListener("click", () => setOpenMode("now=1"));
+  $("#btn-health").addEventListener("click", () => checkHealth({ show: true }));
 }
 
 // ---------- the first-run checklist ----------
@@ -2963,7 +2983,7 @@ export function init() {
 export const api = {
   state, init, loadCsvText, loadPastedText, setFilter, visibleOrders, printOrders, returnAddress, planSettings, useEnvelopeLabels,
   pdfOptions, buildPdf, downloadPdf, matchPasted, importFile, downloadImportFile, pirateFile, downloadPirateShip,
-  clearShipped, renderAll, handleFiles, loadSlipFile, openSlipPicker, loadSlipFromFolder, fillBarcodesFromFolder, trackingElsewhere, today, restoreBatch, clearBatch, applyShipments,
+  clearShipped, renderAll, handleFiles, loadSlipFile, openSlipPicker, loadSlipFromFolder, fillBarcodesFromFolder, checkHealth, trackingElsewhere, today, restoreBatch, clearBatch, applyShipments,
   renderHistory, historyFile, clearHistory, showView, openSavedFolder, openSavedFile,
   phoneOrders, syncPhoneOrders, refreshPhotos, takePhoneLinks, setOrderNumber, openPhone, openPhotos, rotatePhoto,
   power, checkPower, turnOff, setAutostart, loadBackup, setBackup, setBackupPlace, backupNow,

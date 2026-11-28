@@ -31,6 +31,7 @@ the phone API also needs the pairing code (X-Ship-Desk-Key) that the PC page sho
     PC page:  GET  /api/ping                  "Ship Desk is on" (+ the shipdesk://start link once registered)
               POST /api/shutdown              the page's Turn off (shipdesk://start turns it on again)
               POST /api/autostart?on=1|0      start with Windows (this user's startup list) or not
+              GET  /api/health                free disk space, photos, notes waiting from the phone, backup, History copy
               GET/POST /api/open-mode         which browser opens Ship Desk and whether in its own window
                                               (POST browser=<id>|default, window=1|0, now=1 = open it that way)
               GET/POST /api/history-copy      the History list's copy in Saved/History (+ a dated copy per day)
@@ -455,6 +456,82 @@ def backup_loop(save_root, first=60, every=BACKUP_EVERY):
         time.sleep(every)
 
 
+# ---------- health: is everything Ship Desk relies on in good shape? ----------
+LOW_DISK_GB = 3            # warn when a drive Ship Desk writes to has less than this free
+phone_seen = {"at": "", "photos": 0, "day": ""}  # the phone's last contact and the photos it sent today (since this start)
+
+
+def note_phone(photo=False):
+    day = time.strftime("%Y-%m-%d")
+    if phone_seen["day"] != day:
+        phone_seen.update(day=day, photos=0)
+    phone_seen["at"] = time.strftime("%Y-%m-%d %H:%M")
+    if photo:
+        phone_seen["photos"] += 1
+
+
+def free_gb(path):
+    """Free space on the drive that holds path, in GB (None when it can't be told)."""
+    try:
+        p = path
+        while p and not os.path.exists(p):
+            p = os.path.dirname(p)
+        return round(shutil.disk_usage(p or path).free / 1e9, 1)
+    except OSError:
+        return None
+
+
+def health(save_root, folder_for=backup_folder):
+    """What the History page's "Check Ship Desk" shows: {checks: [{id, ok, text}], ...numbers}. Nothing is changed."""
+    checks = []
+    add = lambda cid, ok, text: checks.append({"id": cid, "ok": bool(ok), "text": text})  # noqa: E731
+    free = free_gb(save_root)
+    add("disk", free is None or free >= LOW_DISK_GB,
+        f"{free} GB free on the drive with your Saved folder." if free is not None else "Couldn't read the free space of the Saved folder's drive.")
+    # Photos: the files on disk against the list.
+    photo_root = os.path.join(save_root, FOLDERS["photos"])
+    data = read_json(os.path.join(photo_root, "photos.json"), {})
+    listed = [p for p in (data.get("photos") if isinstance(data, dict) else None) or [] if isinstance(p, dict)]
+    lost = [p for p in listed if not os.path.isfile(os.path.join(photo_root, str(p.get("file", ""))))]
+    month_ago = time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(time.time() - 30 * 86400))
+    gone = len(lost)
+    fresh = sum(1 for p in lost if str(p.get("received", "")) >= month_ago)  # only a recent loss is a worry
+    count = size = 0
+    for base, _dirs, names in os.walk(photo_root):
+        for n in names:
+            if os.path.splitext(n)[1].lower() in (".jpg", ".jpeg", ".png", ".webp", ".heic"):
+                count += 1
+                try:
+                    size += os.path.getsize(os.path.join(base, n))
+                except OSError:
+                    pass
+    add("photos", fresh == 0, f"{count} photos, {round(size / 1e6)} MB." + (f" {gone} listed photo{'s are' if gone != 1 else ' is'} no longer in the Photos folder"
+        f" ({fresh} from the last 30 days; moved or deleted by hand?)." if gone else ""))
+    bad = [n for n in ("photos.json.bad", os.path.join("..", "Phone", "links.json.bad")) if os.path.isfile(os.path.join(photo_root, n))]
+    if bad:
+        add("damaged", False, "A list file was damaged and started again; the old one is kept next to it as \".bad\" (Photos\\photos.json.bad or Phone\\links.json.bad).")
+    # Notes from the phone the PC page hasn't taken yet.
+    links = read_json(os.path.join(save_root, "Phone", "links.json"), {})
+    waiting = sum(1 for ln in (links.get("links") if isinstance(links, dict) else None) or [] if isinstance(ln, dict) and not ln.get("applied"))
+    add("links", True, f"{waiting} tracking number{'s' if waiting != 1 else ''} or shipped note{'s' if waiting != 1 else ''} from the phone waiting for this page." if waiting
+        else "Nothing from the phone is waiting.")
+    add("phone", True, f"Phone last heard from {phone_seen['at']}" + (f" ({phone_seen['photos']} photo{'s' if phone_seen['photos'] != 1 else ''} today)." if phone_seen["photos"] else ".")
+        if phone_seen["at"] else "The phone hasn't been in touch since Ship Desk last started.")
+    st = backup_status(save_root, folder_for)
+    if st["on"]:
+        bfree = free_gb(st["folder"]) if st["folder"] else None
+        ok = bool(st["folder"]) and not st["error"] and (bfree is None or bfree >= LOW_DISK_GB)
+        add("backup", ok, f"Backup to {st['name']}: last {st['at'] or 'not yet'}, {st['files']} files."
+            + (f" {st['error']}" if st["error"] else "") + (f" {bfree} GB free on that drive." if bfree is not None else "")
+            + ("" if st["folder"] else f" {st['name']} isn't set up on this PC."))
+    else:
+        add("backup", True, "The hourly backup is switched off (History page).")
+    hist = read_json(os.path.join(save_root, "History", HISTORY_COPY), {})
+    n = len(hist.get("history") or {}) if isinstance(hist, dict) else 0
+    add("history", True, f"History copy on this PC: {n} orders, saved {hist.get('savedAt') or 'never'}." if isinstance(hist, dict) and hist else "No History copy on this PC yet.")
+    return {"ok": all(c["ok"] for c in checks), "checks": checks, "version": APP_VERSION, "freeGb": free, "photos": count, "photoMb": round(size / 1e6)}
+
+
 # What an order key may look like (the PC page's history keys): a TCGplayer order number, "paste:<name>|<ZIP>" or
 # "mailer:<tracking>". Anything else (e.g. "__proto__", which the page's lists would treat as every order at once)
 # is refused. (Security audit 2026-10-25, SHIP-20261025-01.)
@@ -797,6 +874,9 @@ def save_update(save_root, **changes):
     write_json(path, s)
 
 
+PHOTO_CACHE = {}  # the last photos.json read (Handler.photo_index)
+
+
 class Handler(http.server.SimpleHTTPRequestHandler):
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, **TYPES}
     save_root = SAVE_ROOT
@@ -937,6 +1017,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.reply(200, {"ok": True, **update_status(self.save_root)})
         elif path == "/api/open-mode":
             self.reply(200, {"ok": True, **self.open_mode()})
+        elif path == "/api/health":
+            self.reply(200, health(self.save_root, self.backup_folder_for))
         elif path == "/api/slip-files":
             folder, files = slip_files(self.save_root, archived=arg("all") == "1")
             self.reply(200, {"ok": True, "folder": folder, "files": files})
@@ -1356,9 +1438,19 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.reply(200, {"ok": True, "count": len(clean)})
 
     def photo_index(self):
-        data = read_json(os.path.join(self.photo_dir(), "photos.json"), {})
-        photos = data.get("photos") if isinstance(data, dict) else None
-        return photos if isinstance(photos, list) else []
+        # Read again only when the file changed (every phone refresh asks for it; it only grows). A copy each time:
+        # callers add to the list before writing it back.
+        path = os.path.join(self.photo_dir(), "photos.json")
+        try:
+            st = os.stat(path)
+            stamp = (path, st.st_mtime_ns, st.st_size)
+        except OSError:
+            stamp = None
+        if stamp is None or PHOTO_CACHE.get("stamp") != stamp:
+            data = read_json(path, {})
+            photos = data.get("photos") if isinstance(data, dict) else None
+            PHOTO_CACHE.update(stamp=stamp, photos=photos if isinstance(photos, list) else [])
+        return [dict(p) if isinstance(p, dict) else p for p in PHOTO_CACHE["photos"]]
 
     def photo_path(self, p):
         root = os.path.abspath(self.photo_dir())
@@ -1384,6 +1476,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         return out
 
     def phone_orders(self):
+        note_phone()
         data = read_json(os.path.join(self.phone_dir(), "orders.json"), {})
         orders = data.get("orders") if isinstance(data, dict) and isinstance(data.get("orders"), list) else []
         counts = {k: {kk: v[kk] for kk in (*PHOTO_KINDS, "total")} for k, v in self.photo_summary().items()}
@@ -1454,6 +1547,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     pass
                 self.reply(500, {"ok": False, "error": f"Couldn't save the photo: {e.strerror or e}"})
                 return
+        note_phone(photo=True)
+        print(f"{time.strftime('%Y-%m-%d %H:%M:%S')} Phone photo saved: {PHOTO_KINDS[kind]}, {len(data) // 1024} KB")
         self.reply(200, {"ok": True, "file": rel})
 
     @staticmethod
@@ -1795,6 +1890,35 @@ LOG_FILE = os.path.join(SAVE_ROOT, "ship-desk.log")
 MAX_LOG_BYTES = 1024 * 1024
 
 
+class LogFile:
+    """The background log: one file that starts again (the old one kept as .old) when it passes MAX_LOG_BYTES, also
+    while Ship Desk keeps running for weeks (it used to be checked only at start)."""
+
+    def __init__(self, path):
+        self.path = path
+        self.lock = threading.Lock()
+        self.f = open(path, "a", encoding="utf-8", buffering=1)
+
+    def write(self, text):
+        with self.lock:
+            try:
+                self.f.write(text)
+                if self.f.tell() > MAX_LOG_BYTES:
+                    self.f.close()
+                    os.replace(self.path, self.path + ".old")
+                    self.f = open(self.path, "a", encoding="utf-8", buffering=1)
+            except (OSError, ValueError):
+                pass  # a log line must never stop Ship Desk
+        return len(text)
+
+    def flush(self):
+        with self.lock:
+            try:
+                self.f.flush()
+            except (OSError, ValueError):
+                pass
+
+
 def start_log():
     """With no window, what Ship Desk prints (and any error) goes to Saved/ship-desk.log."""
     os.makedirs(SAVE_ROOT, exist_ok=True)
@@ -1803,7 +1927,7 @@ def start_log():
             os.replace(LOG_FILE, LOG_FILE + ".old")
     except OSError:
         pass
-    f = open(LOG_FILE, "a", encoding="utf-8", buffering=1)
+    f = LogFile(LOG_FILE)
     sys.stdout = sys.stderr = f
     print(f"\n--- {time.strftime('%Y-%m-%d %H:%M:%S')} Ship Desk started in the background (pid {os.getpid()})")
 

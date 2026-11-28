@@ -366,6 +366,10 @@ Click **History** at the top to see every order you made labels for or marked sh
   order then also counts as shipped in step 4, so it goes in the import file next time you load its CSV.
 - Buttons: **All / Labels made, not shipped / Shipped / Not sent to TCGplayer yet**, a search box (order #, buyer, city or tracking),
   **Download history (CSV)** for Excel or Google Sheets, **Remove** on a row, and **Clear history**.
+- **Check Ship Desk** (History page): lists the free space on the drive with your Saved folder, how many photos there
+  are and how big, whether anything from the phone is waiting, the last backup, and the History copy. Ship Desk runs
+  the same check each time you open History and speaks up by itself only when something needs a look (little disk
+  space left, a backup that failed, photos missing from the folder).
 - **Envelope tracking from your packing slips:** if an envelope order was marked shipped without a tracking number,
   Ship Desk looks for its TCGplayer slip in the `Saved\Packing slips` folder (the Archive too) and fills in the USPS
   barcode number as its tracking number. It does this by itself when post office photos arrive and when the page
@@ -519,4 +523,5 @@ comes with no warranty. It includes other people's libraries and a copy of Pytho
 Static browser app in `app/` (no build step), served by `serve.py`. Tests: `python tools/test.py` (runs every
 suite in headless Edge). Windows installer: `python tools/build_installer.py` (needs Inno Setup 6) ->
 `dist\ShipDesk-Setup-<version>.exe`; the version is `APP_VERSION` in `serve.py`, the setup script `installer/ShipDesk.iss`. Screenshots: start `python serve.py --no-browser --port 5098`, then
-`python docs/make_screens.py`. Build spec: `CONTRACT.md`; test results: `docs/TEST_REPORT.md`.
+`python docs/make_screens.py`. Build spec (the first build's contract, kept current where it still applies): `CONTRACT.md`; what the tests
+cover: `docs/TEST_REPORT.md`.

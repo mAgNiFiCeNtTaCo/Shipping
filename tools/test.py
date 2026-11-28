@@ -173,6 +173,41 @@ def free_port():
     return p
 
 
+def cache_version_check():
+    """Browsers keep the old app until sw.js's VERSION changes (the user printed labels with a cached old version twice).
+    tools/sw-check.json remembers the app files' fingerprint for the current VERSION: files changed under the same
+    VERSION = a failed check; a new VERSION = remembered anew (commit the file)."""
+    import hashlib
+    import re
+    app = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "app")
+    with open(os.path.join(app, "sw.js"), encoding="utf-8") as f:
+        version = (re.search(r'const VERSION = "([^"]+)"', f.read()) or [None, ""])[1]
+    h = hashlib.sha256()
+    for base, dirs, names in os.walk(app):
+        dirs[:] = sorted(d for d in dirs if not (base == app and d == "tests") and d != "__pycache__")
+        for n in sorted(names):
+            path = os.path.join(base, n)
+            if os.path.relpath(path, app).replace("\\", "/") in ("sw.js", "phone-sw.js"):
+                continue
+            h.update(os.path.relpath(path, app).replace("\\", "/").encode("utf-8"))
+            with open(path, "rb") as f:
+                h.update(f.read())
+    now = {"version": version, "hash": h.hexdigest()}
+    note = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sw-check.json")
+    try:
+        with open(note, encoding="utf-8") as f:
+            was = json.load(f)
+    except (OSError, ValueError):
+        was = {}
+    if was.get("version") == version and was.get("hash") != now["hash"]:
+        return f"FAIL server > offline cache: app files changed but sw.js still says {version}: change VERSION in app/sw.js"
+    if was != now:
+        with open(note, "w", encoding="utf-8", newline="\n") as f:
+            json.dump(now, f, indent=1)
+            f.write("\n")
+    return f"ok   server > offline cache: sw.js VERSION ({version}) is new for the app files as they are"
+
+
 def upload_checks():
     """An upload that stops part-way must never be taken for the whole photo (serve.Handler.body)."""
     import io
@@ -218,6 +253,7 @@ def server_checks():
     }
     lines = [f"{'ok  ' if good else 'FAIL'} server > signature check: {name}" for name, good in checks.items()]
     lines += [f"{'ok  ' if good else 'FAIL'} server > uploads: {name}" for name, good in upload_checks().items()]
+    lines.append(cache_version_check())
     return lines + [f"{'ok  ' if good else 'FAIL'} server > archive: {name}" for name, good in archive_checks().items()]
 
 

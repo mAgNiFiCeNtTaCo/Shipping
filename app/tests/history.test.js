@@ -474,6 +474,21 @@ tests["envelope tracking: an order shipped without its barcode number gets it fr
   document.getElementById("history-frame").remove();
 };
 
+tests["health check: the History page lists what Ship Desk checks, and speaks up by itself only when something is wrong"] = async () => {
+  clearStore();
+  eq((await fetch("/api/health")).status, 403, "only Ship Desk's own page");
+  const h = await (await fetch("/api/health", { headers: { "X-Ship-Desk": "1" } })).json();
+  eq(h.checks.map((c) => c.id).filter((id) => id !== "damaged"), ["disk", "photos", "links", "phone", "backup", "history"]);
+  ok(typeof h.photos === "number" && /GB free/.test(h.checks[0].text), JSON.stringify(h.checks[0]));
+  const { doc } = await openApp("#history");
+  await waitFor(() => visible(doc.querySelector("#health-row")) && doc.querySelector("#health-text").textContent, "the health line");
+  doc.querySelector("#btn-health").click();
+  await waitFor(() => visible(doc.querySelector("#health-box")) && doc.querySelectorAll("#health-box li, #health-box p").length >= 5, "every check listed: " + doc.querySelector("#health-box").textContent);
+  ok(/free on the drive with your Saved folder/.test(doc.querySelector("#health-box").textContent), doc.querySelector("#health-box").textContent);
+  clearStore();
+  document.getElementById("history-frame").remove();
+};
+
 tests["opening Ship Desk: pick the browser, and its own window where the browser can do that"] = async () => {
   clearStore();
   const H = { "X-Ship-Desk": "1" };

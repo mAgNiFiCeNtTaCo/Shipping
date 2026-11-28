@@ -21,12 +21,18 @@ Not built (on purpose): accounts, plans/billing/limits, referral/promo codes, bu
   `app/vendor/jspdf.umd.min.js` (jsPDF 2.5.2, `window.jspdf.jsPDF`), `app/vendor/pdf.min.js` +
   `pdf.worker.min.js` (pdf.js 3.11.174, `window.pdfjsLib`; set `GlobalWorkerOptions.workerSrc` to the worker
   path relative to the page), `app/vendor/qrcode.js` (qrcode-generator 1.4.4, `window.qrcode(typeNumber, 'M')`).
-  No CDN, no other libraries: the app must work offline.
+  No CDN: the app must work offline. Added since: `vendor/zxing-wasm-3.1.6/` and `vendor/zxing-library-0.21.3.min.js`
+  (barcode readers for the phone page, loaded only when its scanner opens).
+
+> **This is the build contract of 2026-10-20**, kept current where the code still follows it. For everything added
+> since (History, the Saved folder, the phone page, tracked envelopes, the installer) the map is the project's
+> `CLAUDE.md`, and the user guide is `README.md`.
 - `serve.py` serves `app/` at http://127.0.0.1:5091/ (`--port`, `--no-browser`). `Start Ship Desk.bat` (UI
   station) runs it.
 - Tests: `python tools/test.py [suite ...]` runs `app/tests/<suite>.test.js` in headless Edge (see
   `app/tests/runner.js`: export `tests = { "name": async () => {...} }`, helpers `ok eq near throws`).
-  Suites: `data` (Data station), `render` (PDF station), `ui` (UI station), `e2e` (QA station).
+  Suites: `harness`, `data` (Data station), `render` (PDF station), `ui` (UI station), `e2e` (QA station), and since
+  the first build `history` and `phone`; `python tools/test.py server` = checks of serve.py that need no browser.
 
 ## File ownership (shared working tree: touch only your own files)
 
@@ -95,9 +101,10 @@ TCGplayer thresholds (order value = "Value Of Products"):
 | `tracking-required` | Tracking required | value >= 49.99 |
 | `tracking-recommended` | Tracking recommended | value >= 20, or shipping method contains "expedited"/"priority"/"express"/"tracked" (case-insensitive) |
 | `envelope` | Envelope OK | otherwise |
+| `tracked-envelope` | Tracked envelope (free) | only with `settings.trackedEnvelopes`: an `envelope` or non-expedited `tracking-recommended` order that fits a letter |
 
 - `planOrder(order, settings) -> { tag, label, tracked: bool, weightOz, postage, stamps, letterOk, note }`
-  - `tracked` = tag is not `envelope`.
+  - `tracked` = the order needs a tracked label to buy: not `envelope` and not `tracked-envelope` (`isEnvelopeTag`).
   - Estimated packed weight (oz) = `order.weightOz` (if null: `settings.cardOz * itemCount`) +
     `settings.envelopeOz` + `settings.slipOz` (if slips are on) + `settings.toploaderOz * ceil(itemCount / settings.cardsPerToploader)`
     (the toploader part on envelope orders only when `settings.rigid`; packages always count it, since 2026-11-27).
@@ -109,7 +116,7 @@ TCGplayer thresholds (order value = "Value Of Products"):
 - `DEFAULT_PLAN_SETTINGS = { cardOz: 0.06, envelopeOz: 0.2, slipOz: 0.16, toploaderOz: 0.3, cardsPerToploader: 4, rigid: false, slips: true, foreverValue: 0.82, trackedEnvelopes: false, settingsVersion: 2 }`
   (flexible envelopes since 2026-11-27; rigid was true before. app.js moves saved settings without `settingsVersion` 2
   over once: rigid -> false, other values kept.)
-- `FILTERS`: `all` "All orders", `envelope` "Envelopes only (under $20)" (tag envelope), `tracked`
+- `FILTERS`: `all` "All orders", `envelope` "Envelopes only (stamps)" (`isEnvelopeTag`), `tracked`
   "Tracked only ($20+ / expedited)" (tracked true), `unshipped` "Not yet marked shipped" (no tracking and
   not marked shipped). `filterOrders(orders, filterId, shippedState) -> Order[]` keeps file order.
 - `summarize(orders, settings) -> { count, byTag: {tag: n}, totalValue, totalPostage, totalStamps }`.
@@ -126,7 +133,8 @@ TCGplayer thresholds (order value = "Value Of Products"):
   each non-blank line is either `<tracking>` alone (assigned in the given label order, one per order) or
   `<order#> <tracking>` (separated by spaces, tab, comma or semicolon). A line whose first token is a known
   order # is the second form. Mixing is fine. Warn on duplicates and on more numbers than orders.
-- `importFileCsv(orders, shippedState) -> { csv, count, missingRequired: [orderId] }`: TCGplayer's
+- `importFileCsv(orders, shippedState, { skipSent }) -> { csv, count, missingRequired: [orderId], included: [{ id, what }], already: [orderId] }`
+  (`skipSent` leaves out orders already sent with the same tracking number or "Shipped"): TCGplayer's
   **Orders -> Import Shipping Info** file: the original export columns, in the original header order
   (`order.row`), one row per order that has tracking or is marked shipped. `Tracking #` = the tracking number;
   for an order marked shipped without tracking, `Tracking #` = `Shipped`. `Carrier` = the carrier ("USPS"
@@ -167,7 +175,8 @@ Pirate Ship's Shipments export -> tracking numbers (added 2026-10-25).
 `opts`:
 ```js
 {
-  format: "thermal4x6" | "letter1" | "letter2" | "letter3" | "letter4" | "labelSlip" | "avery5160" | "envelope10",
+  format: "thermal4x6" | "thermal6x4" | "thermalCut" | "thermalEnvelope" | "letter1" | "letter2" | "letter3" | "letter4"
+        | "labelSlip" | "envelopeCut" | "avery5160" | "envelope10",   // render.js FORMATS (12)
   slips: true,              // also print packing slips (separate pages; for labelSlip they share the page)
   returnAddress: { name, phone, street, street2, city, state, zip },  // phone optional
   boldReturn: false,        // bold return address (darker on thermal)
@@ -188,6 +197,10 @@ Formats:
   dashed fold/cut line.
 - `avery5160`: 30 per sheet (3 x 10), label 2.625" x 1", top margin 0.5", left 0.1875", column pitch 2.75",
   row pitch 1"; ship-to only, text shrinks to fit. Slips on letter pages after.
+- Added since: `thermal6x4` (an upright 4x6 page with the layout turned), and the envelope labels to cut out for
+  TCGplayer's tracked envelopes: `thermalCut` (2 per 4x6), `thermalEnvelope` (one 6 x 4 per 4x6) and `envelopeCut`
+  (8 per letter page), drawn by `drawCutLabel` with the USPS barcode (`order.imb`) above the name. Design option
+  `orderQr` prints the order's QR code (not on Avery).
 - `envelope10`: #10 envelope page (9.5" x 4.125", landscape): return address top-left, ship-to centred
   right of middle; the top-right stamp corner (about 1.75" x 1") is always left empty.
 - Packing slip content: ship-to, return address, order #, order date, shipping method, item list
@@ -199,7 +212,9 @@ Formats:
 
 ## slips.js (PDF)
 
-- `readSlipPdf(arrayBuffer, orderIds) -> { byOrder: { [orderId]: { items: [...], pageImages: [dataUrl] } }, unmatchedPages: [n] }`
+- `readSlipPdf(arrayBuffer, orderIds, { imb }) -> { byOrder: { [orderId]: { items: [...], pageImages: [dataUrl], imb? } }, unmatchedPages: [n] }`
+  (`imb` = the USPS barcode of a tracked-envelope slip: `{ tracking, routing, bars, address }`; no `orderIds` = keyed
+  by the order number printed on each page)
   uses pdf.js: a page belongs to the order whose `Order #` appears in the page text (an order may span
   pages). Items are pulled from the page text heuristically (qty + name + set/condition + price lines);
   if none are recognised, `items` is `[]` but the page image is still kept (rendered at ~150 dpi, PNG/JPEG
@@ -222,7 +237,7 @@ One page, mobile-friendly, works offline (service worker caches the app + vendor
    (FILTERS). Totals line from `summarize`.
 4. **Output**: format picker (FORMATS), packing slips on/off, bold return address, no divider, "+ Add
    TCGplayer packing slips (PDF)" + "Slips in label order" option, **Download PDF** (file name
-   `labels-YYYY-MM-DD.pdf`). Reminder: print at 100% scale, thermal printers with zero margins; these
+   since 2026-10-21: `Labels <date> <HH-MM> - N orders - <buyers>.pdf`, app.js `fileName()`). Reminder: print at 100% scale, thermal printers with zero margins; these
    are address labels, not postage.
 5. **Paste addresses** (tab or panel): textarea -> `parseAddresses` -> same output options.
 6. **Design** (collapsible): accent colour, font (Sans/Serif/Mono), logo upload (kept on device as a data
@@ -230,14 +245,16 @@ One page, mobile-friendly, works offline (service worker caches the app + vendor
    settings (weights, rigid, forever value).
 7. **Tracking + mark shipped**: paste box -> "Match to orders" (`matchTracking`), per-order "Shipped"
    toggle for untracked orders, warnings (`missingRequired`), **Download TCGplayer import file**
-   (`tcgplayer-import-YYYY-MM-DD.csv`; hint: Orders -> Import Shipping Info), **Download Pirate Ship CSV**.
-   Shipped state persists in localStorage (`store.js`), with a "Clear shipped history" button.
+   (`TCGplayer import <date> <HH-MM> - N orders.csv`; hint: Orders -> Import Shipping Info), **Download Pirate Ship CSV**.
+   Shipped state persists in localStorage (`store.js`), with a "Clear shipped marks" button (it clears History's shipped marks too).
 
 `store.js` wraps localStorage (try/catch everywhere; the app must work if storage is blocked):
 `load(key, fallback)`, `save(key, value)`; keys `shipdesk.profiles`, `shipdesk.activeProfile`,
 `shipdesk.design`, `shipdesk.output`, `shipdesk.plan`, `shipdesk.shipped`, `shipdesk.batch` (the loaded file's
 text + ticks/filter/label order: `{ source, fileName, text, at, selected, filter, lastPrinted }`, re-read on start by
-app.js `restoreBatch`, forgotten after `BATCH_DAYS` = 14 or by `clearBatch`; slip pages are not kept).
+app.js `restoreBatch`, forgotten after `BATCH_DAYS` = 14 or by `clearBatch`; slip pages are not kept). Added since:
+`shipdesk.history`, `shipdesk.historyCopy`, `shipdesk.welcome`, `shipdesk.updateSkip`, `shipdesk.rows` (store.js `KEYS`).
+`save` returns false when the browser couldn't keep the value, and tells `onSaveFail`'s handler.
 
 ## Done means
 

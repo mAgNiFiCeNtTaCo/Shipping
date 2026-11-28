@@ -150,7 +150,9 @@ def python_zip():
         os.remove(path)
         sys.exit(f"The Python download doesn't match its known checksum ({got}); not building.")
     if not want:
-        say(f"  (no checksum on record for Python {PY_VERSION}; this file's SHA-256 is {got})")
+        # A new PY_VERSION needs its checksum from python.org first: an unchecked download must not go into a release.
+        sys.exit(f"No checksum on record for Python {PY_VERSION}: add it to PY_SHA256 (this download's SHA-256 is {got}, "
+                 "compare it with python.org's) and build again.")
     return path
 
 
@@ -589,7 +591,9 @@ def main():
             sys.exit(f"The zip test failed: {zip_path} is built but not recorded as a good build.")
     items = [b for b in items if b["version"] != version]
     items.append({"version": version, "file": os.path.basename(exe), "built": datetime.datetime.now().isoformat(timespec="seconds"),
-                  "sha256": digest, "commit": git("rev-parse", "--short", "HEAD"), "fingerprint": fp,
+                  "sha256": digest, "commit": git("rev-parse", "--short", "HEAD"),
+                  # (save-progress builds before it commits: "dirty" says the build holds changes that commit doesn't)
+                  "dirty": bool(git("status", "--porcelain", "--", "app", "serve.py", "installer")), "fingerprint": fp,
                   "appFingerprint": fingerprint(script=b""), "zip": os.path.basename(zip_path), "zipSha256": sha256(zip_path)})
     save_builds(items)
     notes = release_notes(version, exe, last.get("commit") if last else "", zip_path)

@@ -131,6 +131,12 @@ explain in plain words and finish jobs end to end.
   (browser=, window=1|0, now=1), History page `#open-row` (app.js `loadOpenMode` / `setOpenMode`), `serve.py
   --window` / `--tab` (Start menu "Ship Desk (own window)" / "(browser tab)"). This PC: default browser Edge, Opera
   GX also installed. tools/test.py stands in for both (`open_mode`, `show_page` -> "SHOW <how> <browser>" in /__opened).
+- Health check (2026-11-28): serve.py `health(save_root)` -> `GET /api/health` {ok, checks: [{id, ok, text}]}: free
+  disk (`LOW_DISK_GB` = 3), photos on disk vs photos.json (only losses from the last 30 days count as a problem),
+  `.bad` list files, phone notes not taken, `phone_seen` (last contact, photos today), backup, History copy. History
+  page `#health-row` / `#health-box` (app.js `checkHealth`: quiet unless something is wrong; **Check Ship Desk** lists
+  all). One log line per phone photo. The log is a `LogFile` that starts again past 1 MB while running.
+  `Handler.photo_index` re-reads photos.json only when it changed (`PHOTO_CACHE`).
 - Background: `Start Ship Desk.bat` starts `pythonw serve.py` and closes (falls back to a visible window without
   pythonw); with no console serve.py logs to `Saved/ship-desk.log` and shows start problems in a message box.
   Port claimed exclusively (`Server.server_bind`, SO_EXCLUSIVEADDRUSE): a second start sees `already_running()`
@@ -267,7 +273,9 @@ the zip), and run it only when they ask (blocked in auto mode before; ran fine o
 ## Rules
 - Order files contain buyers' names and addresses: never save them into the project or commit them; the app keeps everything in the browser.
 - Don't copy tcgspeedshipper.com's code, text, images or name; it is the feature reference only.
-- Adding a print format: add it to `FORMATS` in render.js, update the format list in `app/tests/render.test.js`, bump `VERSION` in `sw.js`, add a README row.
+- Adding a print format: add it to `FORMATS` in render.js, update the format list in `app/tests/render.test.js`, bump `VERSION` in `sw.js`, add a README row, and add it to `CONTRACT.md`'s format list and `docs/make_screens.py` `FORMATS`.
+- Any change to app files needs a new `VERSION` in `app/sw.js`: `python tools/test.py` fails otherwise ("offline
+  cache" server check, fingerprint kept in `tools/sw-check.json`; commit that file when it changes).
 - Security (audit 2026-10-25, report in `D:\ClaudeProjects\Security_Agent_Audit\reports\2026-10-25-Shipping.md`):
   order keys from the phone go through serve.py `valid_order_key()`; app.js looks keyed lists up with `own()` (never
   `state.history[key]` for a key from outside); CSVs meant for Excel use `toCsv(..., { spreadsheetSafe: true })`;

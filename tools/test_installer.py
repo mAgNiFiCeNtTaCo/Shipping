@@ -42,6 +42,17 @@ def windows_entries():
     return out
 
 
+def installed_for_real():
+    """Is there an installer-made Ship Desk on this PC (its entry in Installed apps)? The test must not touch that."""
+    import winreg
+    try:
+        winreg.CloseKey(winreg.OpenKey(winreg.HKEY_CURRENT_USER,
+                                       r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{DCB21337-BAB7-4D0E-8DC3-AB9337DB42BB}_is1"))
+        return True
+    except OSError:
+        return False
+
+
 def local_ship_desk_on():
     try:
         req = urllib.request.Request("http://127.0.0.1:5091/api/ping", headers={"X-Ship-Desk": "1"})
@@ -67,6 +78,9 @@ def main():
     ap.add_argument("installer")
     ap.add_argument("--upgrade-from", default="")
     a = ap.parse_args()
+    if installed_for_real():
+        sys.exit("Ship Desk is installed on this PC with its installer. This test installs and removes a copy under the same "
+                 "name, which would take the real one's entry in Windows' \"Installed apps\" with it: not running here.")
     a.installer = os.path.abspath(a.installer)
     a.upgrade_from = os.path.abspath(a.upgrade_from) if a.upgrade_from else ""
     base = tempfile.mkdtemp(prefix="shipdesk-insttest-")
