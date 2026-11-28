@@ -57,7 +57,10 @@ explain in plain words and finish jobs end to end.
   (csv, no barcode, no tracking, active in 60 days) and tracking = barcode on shipped ones; runs after
   `takePhoneLinks` marked orders shipped, at page start, and from `#btn-fill-barcodes`; `slipBarcodes` caches each
   file per visit.
-- `app/js/render.js` (all PDF formats, `FORMATS`), `app/js/slips.js` (reads TCGplayer's packing-slip PDF).
+- `app/js/render.js` (all PDF formats, `FORMATS`, 13 since `letter2side` 2026-11-28: two half sheets drawn a quarter
+  turn with `sideways`; the full-sheet `letter1` address starts at 40 pt), `app/js/slips.js` (reads TCGplayer's
+  packing-slip PDF), `app/js/proofpack.js` (`buildProofPack`: draws the proof pack PDF; app.js `proofPack` gathers the
+  record and photos and saves it).
 - Slip picker (2026-11-27, user: always start in the Packing slips folder, never the last-browsed one): `#btn-slips` ->
   app.js `openSlipPicker` = `#slips-dialog` listing serve.py `GET /api/slip-files` (`slip_files`: PDFs in
   `Saved\Packing slips` itself, newest first, max 60, not Ship Desk's own "Packing slip(s) <date>" files), **Load this
@@ -112,6 +115,15 @@ explain in plain words and finish jobs end to end.
   (`retryAt`), Ship Desk's own 500/503 doesn't stop the rest; storage failures say so (`STORAGE_TROUBLE`,
   `state.queueError`). serve.py `body()` refuses a cut-off upload (`cut_short` -> 503), `write_json` fsyncs,
   `read_json` keeps a damaged file as `.bad`, `Handler.timeout` = 120.
+- Tracking prompt (2026-11-28): the PC's phone list carries `needsTracking` (app.js `needsTrackedLabel`: $49.99+ always,
+  "tracking recommended" unless it has TCGplayer's barcode or an envelope label format; serve.py `ORDER_FIELDS` /
+  `ORDER_FLAGS`). phone.js `wantsTracking(o)`: `addFound` asks for the shipping label's barcode and sets
+  `scan.wantTracking`; an unknown tracking barcode scanned next opens the confirm box for that order
+  (`scan.askPick`); `shoot` holds a post office photo back once (`scan.noTrackingOk`); chip `.bare`.
+- Phone storage (2026-11-28): the waiting list (`shipdesk-phone` / `queue`) holds one line per order WITHOUT bytes; the
+  picture is kept once in a second database (`shipdesk-phone-pics` / `pics`, by photo id; `picPut`, `bytesFor`,
+  `dropPic` when its last line is sent or deleted). Lines from before still carry `bytes` and send as they are. A
+  second database, not version 2 of the first, so a phone running the saved older page still opens the first.
 - Camera screen = the scanner (`#scanner`): shutter (`shoot`) takes any number of photos for `scan.found` without
   leaving; turn from `devicemotion` gravity (`onMotion`, iOS sign differs from Android; flat keeps the last turn;
   no turn when the page itself is landscape); `#cam-turn` overrides. A post office photo leaves a "shipped" note
@@ -131,6 +143,11 @@ explain in plain words and finish jobs end to end.
   (browser=, window=1|0, now=1), History page `#open-row` (app.js `loadOpenMode` / `setOpenMode`), `serve.py
   --window` / `--tab` (Start menu "Ship Desk (own window)" / "(browser tab)"). This PC: default browser Edge, Opera
   GX also installed. tools/test.py stands in for both (`open_mode`, `show_page` -> "SHOW <how> <browser>" in /__opened).
+- Photos storage (2026-11-28): `POST /api/photos-archive?months=N` (serve.py `archive_photos`: order folders with no
+  photo received in N months move to `Photos\Archive\<folder>`, photos.json paths follow; later photos of the order
+  join it there); History `#btn-photos-archive` (6 months). Backup: `backup.json` "photos" (default on;
+  `/api/backup?photos=1|0`, `#backup-photos`), and `backup_skipped` never copies `Photos\Archive` (it was backed up
+  where it was before).
 - Health check (2026-11-28): serve.py `health(save_root)` -> `GET /api/health` {ok, checks: [{id, ok, text}]}: free
   disk (`LOW_DISK_GB` = 3), photos on disk vs photos.json (only losses from the last 30 days count as a problem),
   `.bad` list files, phone notes not taken, `phone_seen` (last contact, photos today), backup, History copy. History

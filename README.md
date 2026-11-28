@@ -367,6 +367,10 @@ Click **History** at the top to see every order you made labels for or marked sh
   order then also counts as shipped in step 4, so it goes in the import file next time you load its CSV.
 - Buttons: **All / Labels made, not shipped / Shipped / Not sent to TCGplayer yet**, a search box (order #, buyer, city or tracking),
   **Download history (CSV)** for Excel or Google Sheets, **Remove** on a row, and **Clear history**.
+- **Tidy away photos older than 6 months** (next to Check Ship Desk) moves the photo folders of orders with no new
+  photo in 6 months into `Saved\Photos\Archive`. They stay in History and open as before. Next to the backup's
+  place, **photos too** decides whether the pictures go in the backup; untick it if they fill your Dropbox (what the
+  backup already holds stays there). Archived photos are never copied a second time.
 - **Check Ship Desk** (History page): lists the free space on the drive with your Saved folder, how many photos there
   are and how big, whether anything from the phone is waiting, the last backup, and the History copy. Ship Desk runs
   the same check each time you open History and speaks up by itself only when something needs a look (little disk
@@ -436,6 +440,10 @@ itself as each is done:
   line above them counts how many have their photo ("12 of 40 have their post office photo"). The phone beeps on
   every scan (not with the ring switch off). If the screen locks or you leave the page, open the camera again:
   orders that already have their post office photo stay done.
+- **Packages that need a tracking number:** when you scan the QR code of an order that needs a tracked label and has
+  no tracking number yet, the phone asks for the long barcode on its shipping label. Scan it and the order is offered
+  straight away: tap **Yes, this order**. Its chip says "no tracking yet" until then, and a post office photo for
+  such an order warns once (tap the shutter again to take it anyway).
 - **Undo last photo** (under the small pictures) takes the newest photo back, also when it already reached the PC:
   there it moves to `Saved\Photos\Taken back on the phone`, and its orders wait for their photo again. If the PC had
   already marked an order shipped, the phone says so: untick Shipped on the PC if that's wrong.

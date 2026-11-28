@@ -1,7 +1,7 @@
 // Ship Desk offline support: cache-first for the app shell, scripts, styles, vendored libraries and
 // the sample file. Change VERSION whenever app files change so every browser picks up the new copy.
 
-const VERSION = "shipdesk-v52";
+const VERSION = "shipdesk-v53";
 
 const FILES = [
   "./",
@@ -16,6 +16,7 @@ const FILES = [
   "js/tracking.js",
   "js/paste.js",
   "js/render.js",
+  "js/proofpack.js",
   "js/slips.js",
   "js/history.js",
   "js/pirate.js",
