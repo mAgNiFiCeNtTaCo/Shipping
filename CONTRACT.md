@@ -247,7 +247,7 @@ One page, mobile-friendly, works offline (service worker caches the app + vendor
 7. **Tracking + mark shipped**: paste box -> "Match to orders" (`matchTracking`), per-order "Shipped"
    toggle for untracked orders, warnings (`missingRequired`), **Download TCGplayer import file**
    (`TCGplayer import <date> <HH-MM> - N orders.csv`; hint: Orders -> Import Shipping Info), **Download Pirate Ship CSV**.
-   Shipped state persists in localStorage (`store.js`), with a "Clear shipped marks" button (it clears History's shipped marks too).
+   Shipped state persists in localStorage (`store.js`), (no bulk clear: removed 2026-11-28).
 
 `store.js` wraps localStorage (try/catch everywhere; the app must work if storage is blocked):
 `load(key, fallback)`, `save(key, value)`; keys `shipdesk.profiles`, `shipdesk.activeProfile`,

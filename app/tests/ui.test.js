@@ -322,8 +322,7 @@ export const tests = {
     eq(r.count, 2, "two rows in the import file");
     ok(r.csv.includes("9400111899223344556677"), "tracking in the file");
     eq(load(KEYS.shipped, {})[a.id].tracking, "9400111899223344556677", "shipped state saved");
-    app.clearShipped();
-    eq(load(KEYS.shipped, null), {}, "history cleared");
+    ok(!doc.querySelector("#btn-clear-shipped") && !app.clearShipped, "there is no way to clear every shipped mark at once");
     clearStore();
   },
 

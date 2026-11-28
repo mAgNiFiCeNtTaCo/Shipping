@@ -158,6 +158,7 @@ export const state = {
   recent: [],         // { id, kind, taken, thumb, labels, n }
   sending: false,
   lastCheck: 0,
+  lastUpload: 0,      // when a photo last reached the PC (refresh() compares it with when it asked for the list)
 };
 
 function loadState() {
@@ -201,6 +202,7 @@ export async function refresh() {
   state.lastCheck = Date.now();
   if (!state.code) { state.link = "code"; render(); return state.link; }
   try {
+    const asked = Date.now();
     const r = await call("api/phone/orders");
     if (r.status === 403) state.link = "code";
     else if (r.ok) {
@@ -221,7 +223,16 @@ export async function refresh() {
       }
       state.orders = [...fresh, ...keep];
       lsSet(LS.pick, [...state.pick]);
-      state.photos = data.photos || {};
+      // An answer that was asked for before a photo finished uploading doesn't know that photo yet: keep the higher
+      // count for each order, or an order just photographed would look as if it had no post office photo.
+      const counts = data.photos || {};
+      if (state.lastUpload > asked) {
+        for (const [key, had] of Object.entries(state.photos)) {
+          const cur = counts[key] || (counts[key] = { contents: 0, packed: 0, postoffice: 0, total: 0 });
+          for (const k of ["contents", "packed", "postoffice", "total"]) cur[k] = Math.max(cur[k] || 0, had[k] || 0);
+        }
+      }
+      state.photos = counts;
       state.updated = data.updated || "";
       lsSet(LS.orders, { orders: state.orders, photos: state.photos, updated: state.updated });
       state.link = "ok";
@@ -284,6 +295,7 @@ export async function pump() {
         const counts = state.photos[item.order] || (state.photos[item.order] = { contents: 0, packed: 0, postoffice: 0, total: 0 });
         counts[item.kind] = (counts[item.kind] || 0) + 1;
         counts.total = (counts.total || 0) + 1;
+        state.lastUpload = Date.now();
         state.link = "ok";
       } else if (r.status === 400) {
         // The PC refused this one photo (not a picture it can save): keep it, say why, carry on with the rest, and

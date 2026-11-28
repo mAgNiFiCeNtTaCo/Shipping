@@ -233,10 +233,7 @@ tests["app: History survives a reload, opens from #history, downloads CSV, remov
   doc.querySelector('#history-table tr[data-key="SAMPLE-0003"] .h-del').click();
   ok(!app.state.history["SAMPLE-0003"], "removed one");
   eq(doc.querySelectorAll("#history-table tbody tr[data-key]").length, 9);
-  doc.querySelector("#btn-clear-history").click();
-  eq(Object.keys(app.state.history).length, 0, "cleared");
-  ok(visible(doc.querySelector("#history-empty")), "empty note shown");
-  ok(doc.querySelector("#history-count").hidden, "badge hidden");
+  ok(!doc.querySelector("#btn-clear-history") && !app.clearHistory, "the whole History can't be cleared with one click");
   clearStore();
   document.getElementById("history-frame").remove();
 };
@@ -614,10 +611,24 @@ tests["copy on the PC: a cleared browser is offered the saved History; a linked 
   ({ doc, app, win } = await openApp("#history"));
   await sleep(600);
   ok(!visible(doc.querySelector("#history-copy")), "no offer for the linked browser");
-  // Clear history: the copy follows (the dated backup of the day stays).
+  // Tracking lost in this browser (as when every mark was cleared at once, 2026-11-28): the saved copy from before is
+  // put aside by itself, the browser is offered it back at its next start, and "Bring back an earlier History" lists it.
+  for (const id of ["SAMPLE-0001", "SAMPLE-0002", "SAMPLE-0003", "SAMPLE-0004"]) Object.assign(app.state.history[id], { shipped: true, shippedAt: "2026-10-23 10:00" });
+  ok((await put(app.state.history)).ok, "four more shipped");
+  const tracked = Object.values(app.state.history).filter((r) => r.shipped).length;
+  for (const r of Object.values(app.state.history)) Object.assign(r, { shipped: false, shippedAt: "", tracking: "", carrier: "" });
+  for (const id of Object.keys(app.state.shipped)) delete app.state.shipped[id];
+  ok((await put(app.state.history)).ok, "the emptied History reaches the server");
+  const backups = (await (await fetch("/api/history-backups", { headers: { "X-Ship-Desk": "1" } })).json()).backups;
+  const kept = backups.find((b) => /lost shipped or tracking/.test(b.name));
+  ok(kept && kept.shipped === tracked && kept.named, "the copy from before is kept under its own name: " + JSON.stringify(backups.slice(0, 2)));
   win.confirm = () => true;
-  doc.querySelector("#btn-clear-history").click();
-  await waitFor(async () => (await copy()).count === 0, "the copy to be cleared too");
+  doc.querySelector("#btn-history-backups").click();
+  await waitFor(() => doc.querySelector(`#history-backups button[data-backup="${kept.name}"]`), "the backup in the list");
+  doc.querySelector(`#history-backups button[data-backup="${kept.name}"]`).click();
+  await waitFor(() => app.state.history["C-2"].tracking === "9400100000000000000222", "the tracking number back");
+  eq([Object.values(app.state.history).filter((r) => r.shipped).length, app.state.shipped["C-2"].tracking], [tracked, "9400100000000000000222"], "every shipped mark is back, step 4 too");
+  ok(/History brought back from the backup/.test(doc.querySelector("#history-msg").textContent), doc.querySelector("#history-msg").textContent);
   // Another browser with its own, different History: Keep makes it the copy.
   ok((await put(h)).ok);
   clearStore();

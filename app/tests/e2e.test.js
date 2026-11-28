@@ -195,11 +195,7 @@ export const tests = {
     app.matchPasted("9400111899223344550003");
     eq(Object.keys(app.state.shipped).sort(), tracked.slice(0, 3));
     ok(!app.pirateFile().includes(tracked[0]) && app.pirateFile().includes(tracked[3]), "Pirate Ship file: only the ones still without a label");
-    // Clear shipped marks: step 4 and History forget together.
-    ok(app.state.history[tracked[0]].shipped, "History had it shipped");
-    app.clearShipped();
-    eq([Object.keys(app.state.shipped).length, app.state.history[tracked[0]].shipped, app.state.history[tracked[0]].tracking], [0, false, ""], "both forgot");
-    eq(app.importFile().count, 0, "and the import file is empty again");
+    ok(app.state.history[tracked[0]].shipped && app.state.history[tracked[0]].tracking, "History has it shipped, with its tracking number");
   },
 
   "every output format: the Download PDF path holds each buyer's name and ZIP, with the right page count": async () => {

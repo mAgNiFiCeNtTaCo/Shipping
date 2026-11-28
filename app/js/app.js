@@ -853,14 +853,75 @@ export async function checkHistoryCopy() {
   // A linked browser normally just writes its History over the copy. Not when the copy has orders this browser
   // doesn't know: then this browser lost something (its storage was full, or partly cleared), so it asks first.
   const lacks = Object.keys(copy.history || {}).some((k) => !own(state.history, k));
-  if ((linked && !lacks) || !copy.count || sameRecords(state.history, copy.history)) {
+  // ... or has shipped marks or tracking numbers this browser's records don't (they were cleared here).
+  const poorer = Object.entries(copy.history || {}).filter(([k, c]) => { const m = own(state.history, k); return m && c && ((c.tracking && !m.tracking) || (c.shipped && !m.shipped)); }).length;
+  if ((linked && !lacks && !poorer) || !copy.count || sameRecords(state.history, copy.history)) {
     save(KEYS.historyCopy, "on");
     if (!sameRecords(state.history, copy.history)) await copyHistory();
   } else {
-    state.historyCopy = copy; // this browser lost its History, or is another browser: ask
+    state.historyCopy = { ...copy, poorer }; // this browser lost its History (or part of it), or is another browser: ask
   }
   renderHistory();
   return state.historyCopy ? "offer" : "linked";
+}
+
+/**
+ * Saved records back into this browser: what this browser still knows wins, what it lost (an empty value) comes from
+ * the saved record; orders only this browser has stay. Step 4's shipped list follows.
+ */
+function takeSavedHistory(saved) {
+  const mine = state.history;
+  state.history = { ...saved };
+  for (const [k, r] of Object.entries(mine)) state.history[k] = own(saved, k) ? mergeRecords(saved[k], r) : r;
+  for (const r of Object.values(state.history)) {
+    if (!(r.source === "csv" && r.id && r.shipped)) continue;
+    const st = own(state.shipped, r.id);
+    if (!st) state.shipped[r.id] = { tracking: r.tracking || "", carrier: r.carrier || "", shipped: true, at: String(r.shippedAt || "").slice(0, 10) };
+    else if (!st.tracking && r.tracking) Object.assign(st, { tracking: r.tracking, carrier: r.carrier || "", shipped: true });
+  }
+}
+
+// ---------- History backups on this PC (Saved\History\Backups): look at them, bring one back ----------
+export async function loadHistoryBackups() {
+  const box = $("#history-backups");
+  let list = null;
+  try {
+    const r = await shipdeskFetch("api/history-backups");
+    list = r.ok ? (await r.json()).backups : null;
+  } catch { list = null; }
+  box.hidden = false;
+  if (!list) { box.replaceChildren(el("p", { class: "muted", text: "Ship Desk isn't running (or needs a restart to show its backups): turn it off and on at the top of the page, then try again." })); return null; }
+  if (!list.length) { box.replaceChildren(el("p", { class: "muted", text: "No History backups on this PC yet." })); return list; }
+  const now = Object.values(state.history);
+  box.replaceChildren(
+    el("p", { class: "muted", text: `Now: ${plural(now.length, "order")}, ${now.filter((r) => r.shipped).length} shipped, ${now.filter((r) => r.tracking).length} with tracking. Bringing a backup back fills in what this History lost; orders and changes made since stay.` }),
+    el("ul", { class: "plain backups" }, list.map((b) => el("li", {},
+      el("button", { type: "button", class: "btn secondary small", "data-backup": b.name, text: "Bring this one back" }),
+      el("span", { text: ` ${b.savedAt || b.name}: ${plural(b.count, "order")}, ${b.shipped} shipped, ${b.tracking} with tracking` }),
+      b.named ? el("span", { class: "muted", text: ` (${b.name.replace(/^history-[\d-]+ [\d-]+ /, "").replace(/\.json$/, "")})` }) : null))));
+  return list;
+}
+
+export async function restoreHistoryBackup(name) {
+  let d = null;
+  try {
+    const r = await shipdeskFetch("api/history-backup?name=" + encodeURIComponent(name));
+    d = r.ok ? await r.json() : null;
+  } catch { d = null; }
+  if (!d || !d.history) { showMsg($("#history-msg"), "error", "That backup couldn't be read."); return 0; }
+  historyChoices++;
+  const before = Object.values(state.history).filter((r) => r.tracking).length;
+  takeSavedHistory(d.history);
+  state.historyCopy = null;
+  save(KEYS.historyCopy, "on");
+  saveShipped();
+  saveHistory();
+  await copyHistory();
+  renderAll();
+  $("#history-backups").hidden = true;
+  const got = Object.values(state.history);
+  showMsg($("#history-msg"), "ok", `History brought back from the backup of ${d.savedAt || name}: ${plural(got.length, "order")}, ${got.filter((r) => r.shipped).length} shipped, ${got.filter((r) => r.tracking).length} with tracking (${before} before).`);
+  return got.length;
 }
 
 /** The saved copy's records back into this browser (records this browser has win), plus step 4's shipped list. */
@@ -868,14 +929,7 @@ export async function restoreHistoryCopy() {
   const copy = state.historyCopy;
   if (!copy || !copy.history) return 0;
   historyChoices++;
-  const mine = state.history;
-  state.history = { ...copy.history };
-  for (const [k, r] of Object.entries(mine)) state.history[k] = own(copy.history, k) ? mergeRecords(copy.history[k], r) : r;
-  for (const r of Object.values(state.history)) {
-    if (r.source === "csv" && r.id && r.shipped && !state.shipped[r.id]) {
-      state.shipped[r.id] = { tracking: r.tracking || "", carrier: r.carrier || "", shipped: true, at: String(r.shippedAt || "").slice(0, 10) };
-    }
-  }
+  takeSavedHistory(copy.history);
   state.historyCopy = null;
   save(KEYS.historyCopy, "on");
   saveShipped();
@@ -906,7 +960,8 @@ function renderHistoryCopy() {
   if (!c) return;
   $("#history-offer-text").textContent = `Ship Desk has a saved copy of your History (${plural(c.count, "order")}, saved ${c.savedAt || "earlier"}) and this browser's is different. Until you choose, orders you shipped before may show as not shipped here.`;
   $("#history-copy-text").textContent = `Ship Desk has a saved copy of your History: ${plural(c.count, "order")}, last saved ${c.savedAt || "earlier"}. `
-    + "This browser's History is different (it may have been cleared). Restore the saved copy?";
+    + (c.poorer ? `It has shipped marks or tracking numbers for ${plural(c.poorer, "order")} that this browser's History lost. Restore the saved copy?`
+      : "This browser's History is different (it may have been cleared). Restore the saved copy?");
 }
 
 // Copy an order's shipped state (from this batch) into the history.
@@ -1651,34 +1706,16 @@ function bindHistory() {
       return res;
     });
   });
-  $("#btn-clear-history").addEventListener("click", () => {
-    if (!Object.keys(state.history).length) { toast("The history is already empty."); return; }
-    if (!window.confirm("Forget the whole history list? This doesn't change anything on TCGplayer.")) return;
-    clearHistory();
-    toast("History cleared.");
-  });
   $("#btn-history-restore").addEventListener("click", () => restoreHistoryCopy());
+  $("#btn-history-backups").addEventListener("click", () => loadHistoryBackups());
+  $("#history-backups").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-backup]");
+    if (b && window.confirm("Bring this backup's shipped marks and tracking numbers back into History? Orders and changes made since stay.")) restoreHistoryBackup(b.dataset.backup);
+  });
   $("#btn-fill-barcodes").addEventListener("click", () => fillBarcodesFromFolder({ say: true }));
   $("#btn-history-keep").addEventListener("click", () => {
     if (window.confirm("Keep this browser's History and replace the saved copy with it? (The earlier copy stays in Saved\\History\\Backups.)")) keepThisHistory();
   });
-}
-
-/**
- * Before a clear: ask Ship Desk to put the saved History copy aside under its own name in Saved\History\Backups
- * (the day's ordinary backup is overwritten within a second of the clear). Best effort: nothing when Ship Desk is off.
- */
-function keepHistoryBackup(why) {
-  if (load(KEYS.historyCopy, "") !== "on" || !Object.keys(state.history).length) return;
-  shipdeskFetch("api/history-copy?keep=" + encodeURIComponent(why), { method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ history: state.history }) }).catch(() => {});
-}
-
-export function clearHistory() {
-  keepHistoryBackup("before clearing History");
-  state.history = {};
-  saveHistory();
-  renderHistory();
 }
 
 /** Show the main page ("ship") or the History page ("history"). */
@@ -2807,23 +2844,11 @@ function bindShip() {
   });
   $("#btn-import").addEventListener("click", downloadImportFile);
   $("#btn-pirate").addEventListener("click", downloadPirateShip);
-  $("#btn-clear-shipped").addEventListener("click", () => {
-    if (!Object.keys(state.shipped).length) { toast("There's no shipped history to clear."); return; }
-    if (!window.confirm("Forget which orders are shipped, and their tracking numbers, here and on the History page? (The labels-made dates stay, and nothing changes on TCGplayer.)")) return;
-    clearShipped();
-    toast("Shipped marks cleared, here and in History.");
-  });
 }
 
-/** Forget every shipped mark and tracking number: step 4's list and History's records together (they must agree). */
-export function clearShipped() {
-  keepHistoryBackup("before clearing shipped marks");
-  state.shipped = {};
-  for (const r of Object.values(state.history)) if (r && (r.shipped || r.tracking)) { applyShipped(r, null); r.sentAt = ""; }
-  saveShipped();
-  saveHistory();
-  renderAll();
-}
+// (There is no "clear shipped marks" and no "clear history" any more: on 2026-11-28 one click took every tracking
+// number off History. A single order can still be removed or unticked on its row; anything bigger is brought back
+// with "Bring back an earlier History".)
 
 function registerWorker() {
   if (!/^https?:$/.test(location.protocol) || !("serviceWorker" in navigator) || window.top !== window) return;
@@ -2908,8 +2933,8 @@ export function init() {
 export const api = {
   state, init, loadCsvText, loadPastedText, setFilter, visibleOrders, printOrders, returnAddress, planSettings, useEnvelopeLabels,
   pdfOptions, buildPdf, downloadPdf, matchPasted, importFile, downloadImportFile, pirateFile, downloadPirateShip,
-  clearShipped, renderAll, handleFiles, loadSlipFile, openSlipPicker, loadSlipFromFolder, fillBarcodesFromFolder, checkHealth, archiveOldPhotos, trackingElsewhere, today, restoreBatch, clearBatch, applyShipments,
-  renderHistory, historyFile, clearHistory, showView, openSavedFolder, openSavedFile,
+  renderAll, handleFiles, loadSlipFile, openSlipPicker, loadSlipFromFolder, fillBarcodesFromFolder, checkHealth, archiveOldPhotos, trackingElsewhere, today, restoreBatch, clearBatch, applyShipments,
+  renderHistory, historyFile, showView, loadHistoryBackups, restoreHistoryBackup, openSavedFolder, openSavedFile,
   phoneOrders, syncPhoneOrders, refreshPhotos, takePhoneLinks, setOrderNumber, openPhone, openPhotos, rotatePhoto,
   power, checkPower, turnOff, setAutostart, loadBackup, setBackup, setBackupPlace, backupNow,
   renderWelcome, welcomeItems, setWelcome, checkUpdates, setUpdates, update,

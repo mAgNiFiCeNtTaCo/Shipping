@@ -148,6 +148,12 @@ explain in plain words and finish jobs end to end.
   join it there); History `#btn-photos-archive` (6 months). Backup: `backup.json` "photos" (default on;
   `/api/backup?photos=1|0`, `#backup-photos`), and `backup_skipped` never copies `Photos\Archive` (it was backed up
   where it was before).
+- History can't lose tracking in bulk (2026-11-28, the user's rule): no clear buttons. serve.py `save_history_copy`
+  puts the saved copy aside as a named backup when a save takes shipped/tracking off `HISTORY_LOSS` (5) or more
+  orders; `GET /api/history-backups` + `/api/history-backup?name=` (`HISTORY_BACKUP_OK`); History page **Bring back
+  an earlier History…** (`loadHistoryBackups`, `restoreHistoryBackup` -> `takeSavedHistory`, the same field-by-field
+  join as Restore the saved copy). `checkHistoryCopy` also offers the saved copy when it has shipped marks or
+  tracking this browser lacks (`poorer`). Named backups are never tidied away.
 - Health check (2026-11-28): serve.py `health(save_root)` -> `GET /api/health` {ok, checks: [{id, ok, text}]}: free
   disk (`LOW_DISK_GB` = 3), photos on disk vs photos.json (only losses from the last 30 days count as a problem),
   `.bad` list files, phone notes not taken, `phone_seen` (last contact, photos today), backup, History copy. History
@@ -182,7 +188,8 @@ explain in plain words and finish jobs end to end.
   tracked-plan orders without tracking (app.js `matchPasted`; more numbers than those = every order without tracking,
   with a warning; "Went to:" line). Import file: $49.99+ with no tracking stays in the file but isn't noted `sent`;
   shipped more than `ROW_DAYS` ago and never sent = `importCandidates().old` -> `#ship-old`, **Put them in too**
-  (`state.importOld`). `clearShipped` clears `state.shipped` and History's shipped/tracking/sentAt together (after
+  (`state.importOld`). (`clearShipped` and `clearHistory` are GONE since 2026-11-28: the user pressed Clear shipped marks and lost every
+  tracking number; never add a bulk clear of History again.) Was: `clearShipped` cleared `state.shipped` and History's shipped/tracking/sentAt together (after
   `keepHistoryBackup`: `POST /api/history-copy?keep=<why>` = a named copy in History\Backups that is never tidied
   away); removing a History row drops its `state.shipped` entry. `pirateShipCsv` skips ticked-Shipped orders.
   `setBatch` leaves orders with labels made (`labelsMade`) unticked; `shipStatus` says "Labels made MM-DD, not

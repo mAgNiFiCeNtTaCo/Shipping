@@ -326,7 +326,6 @@
       <p class="muted small">Upload the import file in the Seller Portal under <strong>Orders → Import Shipping Info</strong>. The Pirate Ship CSV lists the orders that need a tracked label and don't have one yet, with their estimated weight.</p>
       <div id="ship-msg" class="msg" role="status" aria-live="polite" hidden></div>
     </div>
-    <p class="clear-row small"><button type="button" id="btn-clear-shipped" class="link danger">Clear shipped marks</button> <span class="muted">Ship Desk remembers which orders you marked shipped, so a re-uploaded file shows them as done. This forgets them here and on the History page.</span></p>
   </section>
 </main>
 
@@ -406,7 +405,8 @@
       </div>
       <div id="history-msg" class="msg" role="status" aria-live="polite" hidden></div>
     </div>
-    <p class="clear-row small"><button type="button" id="btn-clear-history" class="link danger">Clear history</button> <span class="muted">Forgets this list. It doesn't change anything on TCGplayer.</span></p>
+    <p class="clear-row small"><button type="button" id="btn-history-backups" class="link">Bring back an earlier History…</button> <span class="muted">Ship Desk keeps a copy of History for every day (30 days), and one from before any big loss of shipped marks or tracking numbers.</span></p>
+    <div id="history-backups" class="small" hidden></div>
   </section>
 </main>
 

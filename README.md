@@ -253,9 +253,8 @@ TCGplayer's way is a window envelope with the slip showing through the window. S
   (it marks them in History). The **Transactions** export is the money list and has no tracking numbers.
 - Ship Desk remembers what you marked shipped, so if you drop the same file again those orders aren't ticked
   for printing. Orders whose labels you already made aren't ticked again either (the table says "Labels made
-  11-26, not shipped" and the load message counts them): tick them to print again. **Clear shipped marks** forgets
-  which orders are shipped and their tracking numbers, in step 4 and on the History page together (a copy of
-  History is put aside in `Saved\History\Backups` first).
+  11-26, not shipped" and the load message counts them): tick them to print again. There is no button that clears every shipped mark
+  or tracking number at once: untick or remove a single order on its row.
 - **Pasted tracking numbers without order numbers** go to the orders that need a tracked label and have no tracking
   yet, in the order of your labels, never onto an order that already has a number. The message lists where each
   number went. With more numbers than tracked orders they go to every order without tracking and Ship Desk says so.
@@ -366,11 +365,14 @@ Click **History** at the top to see every order you made labels for or marked sh
 - You can tick **Shipped** or type a tracking number right there, even days later without the file: a TCGplayer
   order then also counts as shipped in step 4, so it goes in the import file next time you load its CSV.
 - Buttons: **All / Labels made, not shipped / Shipped / Not sent to TCGplayer yet**, a search box (order #, buyer, city or tracking),
-  **Download history (CSV)** for Excel or Google Sheets, **Remove** on a row, and **Clear history**.
+  **Download history (CSV)** for Excel or Google Sheets, and **Remove** on a row. The whole History can't be cleared with one click.
 - **Tidy away photos older than 6 months** (next to Check Ship Desk) moves the photo folders of orders with no new
   photo in 6 months into `Saved\Photos\Archive`. They stay in History and open as before. Next to the backup's
   place, **photos too** decides whether the pictures go in the backup; untick it if they fill your Dropbox (what the
   backup already holds stays there). Archived photos are never copied a second time.
+- **Bring back an earlier History…** (bottom of the History page) lists the History backups on this PC: one for
+  every day (30 days), plus one Ship Desk puts aside by itself whenever several orders lose their shipped mark or
+  tracking number at once. **Bring this one back** fills in what History lost; orders and changes made since stay.
 - **Check Ship Desk** (History page): lists the free space on the drive with your Saved folder, how many photos there
   are and how big, whether anything from the phone is waiting, the last backup, and the History copy. Ship Desk runs
   the same check each time you open History and speaks up by itself only when something needs a look (little disk

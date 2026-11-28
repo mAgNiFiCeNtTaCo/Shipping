@@ -36,6 +36,8 @@ the phone API also needs the pairing code (X-Ship-Desk-Key) that the PC page sho
               GET  /api/health                free disk space, photos, notes waiting from the phone, backup, History copy
               GET/POST /api/open-mode         which browser opens Ship Desk and whether in its own window
                                               (POST browser=<id>|default, window=1|0, now=1 = open it that way)
+              GET  /api/history-backups       the History backups in Saved/History/Backups (name, when, how many orders,
+                                              shipped, with tracking); /api/history-backup?name= = one of them
               GET/POST /api/history-copy      the History list's copy in Saved/History (+ a dated copy per day)
               GET  /api/backup                backup of Saved to Dropbox or OneDrive: on/off, where, last run
               POST /api/backup?on=1|0&to=dropbox|onedrive | ?now=1 | ?open=1   switch it / pick the place (backs up
@@ -149,6 +151,8 @@ MAX_LINK_BYTES = 4096
 MAX_HISTORY_BYTES = 20 * 1024 * 1024
 HISTORY_COPY = "ship-desk-history.json"
 HISTORY_BACKUP_DAYS = 30
+HISTORY_LOSS = 5           # this many orders losing shipped/tracking in one save = keep the copy from before, named
+HISTORY_BACKUP_OK = re.compile(r"^history-[A-Za-z0-9 .-]{1,120}\.json$")
 
 # The only files a phone (anything through the Tailscale proxy) may load.
 PHONE_FILES = {"/phone.html", "/css/phone.css", "/js/phone.js", "/phone-sw.js", "/icon.svg", "/apple-touch-icon.png",
@@ -1033,6 +1037,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.reply(200, {"ok": True, **update_status(self.save_root)})
         elif path == "/api/open-mode":
             self.reply(200, {"ok": True, **self.open_mode()})
+        elif path == "/api/history-backups":
+            self.reply(200, {"ok": True, "backups": self.history_backups()})
+        elif path == "/api/history-backup":
+            d = self.history_backup(arg("name"))
+            self.reply(200 if d else 404, {"ok": True, **d} if d else {"ok": False, "error": "No such backup."})
         elif path == "/api/health":
             self.reply(200, health(self.save_root, self.backup_folder_for))
         elif path == "/api/slip-files":
@@ -1295,6 +1304,32 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return {"history": None, "count": 0, "savedAt": ""}
         return {"history": hist, "count": len(hist), "savedAt": data.get("savedAt", "")}
 
+    def history_backups(self):
+        """The History backups on this PC, newest first: [{name, savedAt, count, shipped, tracking}] (at most 80)."""
+        folder = os.path.join(self.history_dir(), "Backups")
+        out = []
+        try:
+            names = [n for n in os.listdir(folder) if HISTORY_BACKUP_OK.match(n)]
+        except OSError:
+            names = []
+        names.sort(key=lambda n: os.path.getmtime(os.path.join(folder, n)), reverse=True)
+        for n in names[:80]:
+            d = read_json(os.path.join(folder, n), {})
+            h = d.get("history") if isinstance(d, dict) and isinstance(d.get("history"), dict) else None
+            if h is None:
+                continue
+            rows = [r for r in h.values() if isinstance(r, dict)]
+            out.append({"name": n, "savedAt": str(d.get("savedAt", "")), "count": len(rows),
+                        "shipped": sum(1 for r in rows if r.get("shipped")), "tracking": sum(1 for r in rows if r.get("tracking")),
+                        "named": not re.match(r"^history-\d{4}-\d{2}-\d{2}\.json$", n)})
+        return out
+
+    def history_backup(self, name):
+        if not HISTORY_BACKUP_OK.match(name or ""):
+            return None
+        d = read_json(os.path.join(self.history_dir(), "Backups", name), None)
+        return d if isinstance(d, dict) and isinstance(d.get("history"), dict) else None
+
     def save_history_copy(self, keep=""):
         d = self.read_json_body(MAX_HISTORY_BYTES)
         hist = d.get("history") if isinstance(d, dict) else None
@@ -1303,6 +1338,20 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return
         now = time.strftime("%Y-%m-%d %H:%M")
         data = {"savedAt": now, "history": hist}
+        if not keep:
+            # Safety net, whatever the page does: when this History would take the shipped mark or the tracking number
+            # off several orders that the saved copy has them for, the saved copy is put aside first under its own
+            # name (2026-11-28: one click cleared every tracking number; named backups are never tidied away).
+            old = read_json(os.path.join(self.history_dir(), HISTORY_COPY), {})
+            was = old.get("history") if isinstance(old, dict) and isinstance(old.get("history"), dict) else {}
+            lost = sum(1 for k, r in was.items() if isinstance(r, dict) and (r.get("tracking") or r.get("shipped"))
+                       and not ((hist.get(k) or {}).get("tracking") if r.get("tracking") else (hist.get(k) or {}).get("shipped")))
+            if lost >= HISTORY_LOSS:
+                with lock:
+                    path = unique_path(os.path.join(self.history_dir(), "Backups"),
+                                       f"history-{now[:10]} {now[11:].replace(':', '-')} before {lost} orders lost shipped or tracking.json")
+                    write_json(path, old)
+                print(f"{time.strftime('%Y-%m-%d %H:%M:%S')} History: {lost} orders lost their shipped mark or tracking; the copy before is kept as {os.path.basename(path)}")
         if keep:
             # Before a clear: this History goes aside under its own name (kept, never tidied away), and the saved
             # copy stays as it is until the page sends the cleared one.
