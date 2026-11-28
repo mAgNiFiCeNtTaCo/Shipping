@@ -7,7 +7,7 @@ stamps, and the TCGplayer import file that marks the batch shipped.
 ## Where it stands (2026-11-28)
 - Working and in daily use: real thermal labels printed and real phone photos/scans sent 2026-10-20; TCGplayer
   import confirmed 2026-10-25; real packing slip read correctly 2026-10-26. Every part has now met real data.
-- **Version 1.1.17** built 2026-11-28 (tracking prompt, sideways letter labels, photo tidying; not published). **1.1.16** (built and published 2026-11-28, latest on GitHub: health check, review round 3). 1.1.15 (published the same day: envelope tracking from the saved slips). 1.1.14 (published the same day: review fixes rounds 0-2 + own window / browser choice; 1.1.13 was built but never published); never publish 1.1.9. Windows installer for other people:
+- **Version 1.1.18** built 2026-11-28 (no bulk clear of History, bring back an earlier History; carries 1.1.17's additions; neither published). **1.1.16** (built and published 2026-11-28, latest on GitHub: health check, review round 3). 1.1.15 (published the same day: envelope tracking from the saved slips). 1.1.14 (published the same day: review fixes rounds 0-2 + own window / browser choice; 1.1.13 was built but never published); never publish 1.1.9. Windows installer for other people:
   `dist\ShipDesk-Setup-<version>.exe` (13 MB, own Python, per-user, no admin), every build kept in `dist\` (log
   `dist\builds.json`). Every /save-progress builds a new one when something changed (`tools/build_installer.py
   --if-changed --test`). MIT licence. Published: https://github.com/mAgNiFiCeNtTaCo/Shipping/releases (v1.0.0, v1.1.0, v1.1.1, v1.1.3, v1.1.4, v1.1.5, v1.1.6, v1.1.10, v1.1.11, v1.1.12, v1.1.14, v1.1.15, v1.1.16 = latest; 1.1.2 and 1.1.7-1.1.9 skipped). A fresh install sets itself up
@@ -40,6 +40,26 @@ stamps, and the TCGplayer import file that marks the batch shipped.
   on (tailnet only, https://<pc>.<tailnet>.ts.net:5091/phone.html).
 
 ## Log
+### 2026-11-28: every tracking number cleared by one click, brought back; bulk clears removed; 1.1.18
+- User: "i did something that cleared all tracking, undo that and do not make that an option, history tracking
+  should never be deleted like that". Cause: **Clear shipped marks** in step 4, which since round 2 (my change of
+  2026-11-27) also cleared History's shipped marks, tracking and sentAt. At 13:12 all 88 orders lost them.
+- Recovery: `keepHistoryBackup` had put the History from before aside (`Saved\History\Backups\history-2026-11-28
+  13-12 before clearing shipped marks.json`: 88 orders, 88 shipped, 63 tracking, 11 sent). Joined it with the cleared
+  copy and wrote it back as the saved copy; the user restarted and restored in the browser. Checked afterwards:
+  saved copy of 13:24 = 88 / 88 / 63 / 11, every tracking number the same as before the clear.
+- Built (3b5d5cc): **no bulk clear any more** (`clearShipped`, `clearHistory` and both buttons removed);
+  serve.py `save_history_copy` keeps a named copy when a save takes shipped/tracking off 5+ orders (it fired for
+  real during the restore: "... 13-23 before 88 orders lost shipped or tracking.json"); `GET /api/history-backups`
+  / `history-backup`; History page **Bring back an earlier History…**; `checkHistoryCopy` offers the saved copy when
+  it knows shipped marks or tracking this browser lost. Rule for later work: never add a bulk clear of History.
+- Also fixed: phone `refresh` keeps the higher photo counts when its answer was asked for before an upload finished
+  (a just-photographed order could look as if it had no post office photo; found by a flaky test).
+- Tests: **253 passed** (tests for the removed buttons replaced by ones for the safety copy and the restore).
+- **1.1.18 built**: installer test over 1.1.17 and zip test all good. Not published; 1.1.17 was never published
+  either (1.1.18's notes carry both).
+- Resources: see the brain's RESOURCES.md for this save's snapshot.
+
 ### 2026-11-28: three additions (tracking prompt on the phone, print formats, the held-back round 3 items); 1.1.17
 - User: "do the 3 suggestions" (the list offered after round 3).
 - **Tracking prompt** (64155b6): the phone list carries `needsTracking`; scanning such an order's QR code asks for the

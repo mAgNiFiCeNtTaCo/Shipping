@@ -1112,6 +1112,31 @@
           ]
         }
       ]
+    },
+    {
+      "title": "Tracking cleared by one click: brought back, bulk clears removed",
+      "date": "2026-11-28",
+      "summary": "A clear button the same session had widened wiped History's tracking; it was restored from the automatic backup, both bulk clears were removed, and the server now keeps a named copy before any such loss (253 tests, 1.1.18).",
+      "stages": [
+        {
+          "name": "Solo",
+          "kind": "solo",
+          "sessions": [
+            {
+              "id": "e41cb2ca",
+              "role": "Builder",
+              "start": "2026-11-28T13:15",
+              "end": "2026-11-28T13:45",
+              "did": "Restored History from the pre-clear backup; removed clearShipped/clearHistory; server safety copy, backups list + restore; phone photo-count race fix",
+              "outcome": "done",
+              "files": 12
+            }
+          ]
+        }
+      ],
+      "lessons": [
+        "Widening a destructive button (Clear shipped marks also clearing History) cost the user every tracking number; the backup taken first saved it."
+      ]
     }
   ]
 }

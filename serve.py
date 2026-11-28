@@ -93,7 +93,7 @@ import urllib.parse
 import webbrowser
 import datetime
 
-APP_VERSION = "1.1.17"
+APP_VERSION = "1.1.18"
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "app")
 
