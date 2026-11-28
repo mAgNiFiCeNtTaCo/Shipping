@@ -7,7 +7,7 @@ stamps, and the TCGplayer import file that marks the batch shipped.
 ## Where it stands (2026-11-28)
 - Working and in daily use: real thermal labels printed and real phone photos/scans sent 2026-10-20; TCGplayer
   import confirmed 2026-10-25; real packing slip read correctly 2026-10-26. Every part has now met real data.
-- **Version 1.1.15** (built and published 2026-11-28, latest on GitHub: envelope tracking from the saved slips). 1.1.14 (published the same day: review fixes rounds 0-2 + own window / browser choice; 1.1.13 was built but never published); never publish 1.1.9. Windows installer for other people:
+- **Version 1.1.16** built 2026-11-28 (health check, review round 3; not published). **1.1.15** (built and published 2026-11-28, latest on GitHub: envelope tracking from the saved slips). 1.1.14 (published the same day: review fixes rounds 0-2 + own window / browser choice; 1.1.13 was built but never published); never publish 1.1.9. Windows installer for other people:
   `dist\ShipDesk-Setup-<version>.exe` (13 MB, own Python, per-user, no admin), every build kept in `dist\` (log
   `dist\builds.json`). Every /save-progress builds a new one when something changed (`tools/build_installer.py
   --if-changed --test`). MIT licence. Published: https://github.com/mAgNiFiCeNtTaCo/Shipping/releases (v1.0.0, v1.1.0, v1.1.1, v1.1.3, v1.1.4, v1.1.5, v1.1.6, v1.1.10, v1.1.11, v1.1.12, v1.1.14, v1.1.15 = latest; 1.1.2 and 1.1.7-1.1.9 skipped). A fresh install sets itself up
@@ -17,7 +17,7 @@ stamps, and the TCGplayer import file that marks the batch shipped.
   18 checks).
 - Runs in the background (no window) and starts with Windows; on/off switch + "Start with Windows" box at the top of
   the page, or `Start Ship Desk.bat` / `Stop Ship Desk.bat` -> http://127.0.0.1:5091/ . Works offline.
-- Tests: `python tools/test.py` = **244 passed, 0 failed** (2026-11-28: 221 in the browser + 23 server checks);
+- Tests: `python tools/test.py` = **246 passed, 0 failed** (2026-11-28: 222 in the browser + 24 server checks);
   `tools/test_installer.py` 17 checks.
 - TCGplayer's own Order List export dropped on the page is checked against Ship Desk (forgotten uploads go back in the
   import file, missed and canceled orders listed); History has a "Not sent to TCGplayer yet" filter.
@@ -40,6 +40,25 @@ stamps, and the TCGplayer import file that marks the batch shipped.
   on (tailnet only, https://<pc>.<tailnet>.ts.net:5091/phone.html).
 
 ## Log
+### 2026-11-28: review round 3 (health check, tooling guards, docs); 1.1.16
+- User: "do round 3". Built (1053b04): serve.py `health()` + `GET /api/health`, History page **Check Ship Desk**
+  (`checkHealth`: quiet unless something is wrong); a log line per phone photo, `LogFile` that starts again past
+  1 MB while running, `PHOTO_CACHE`; phone camera photos packed once (`prepare(file, asIs)`); tools/test.py
+  "offline cache" check (`tools/sw-check.json`: app files changed under the same sw.js VERSION = fail);
+  build_installer.py stops without a Python checksum and records `dirty`; test_installer.py refuses next to a real
+  install; `Stop Ship Desk.bat` uses `serve.py --stop` (not run: it would stop the live copy);
+  `docs/TEST_REPORT.md` rewritten, `CONTRACT.md` brought up to date. make_screens on a private folder was done earlier.
+- Health on this PC: 821 GB free, 414 photos (376 MB), Dropbox backup current (32.6 GB free there); two photos
+  listed from 2026-10-21 are no longer in the folder (old, harmless: only losses of the last 30 days count).
+- **Decided against** (told the user): archiving old photos / a backup without photos (376 MB of 821 GB: nothing to
+  solve, and moving photo files is risky; the health check warns under 3 GB), the phone queue storing one copy per
+  picture (a storage change right after the post office flow settled), splitting app.js (no user benefit).
+- Tests: **246 passed** (222 browser + 24 server; 2 new). Slop scan of README and TEST_REPORT clean.
+- **1.1.16 built**: installer test over 1.1.15 and zip test all good. Not published (the user's call).
+- The 2026-11-27 review is finished. Open for the user: restart Ship Desk; GitHub Support purge of the old example
+  name; click through the installer's own-window question once by hand.
+- Resources: see the brain's RESOURCES.md for this save's snapshot.
+
 ### 2026-11-28: envelope tracking filled in from the packing slips in the folder; 1.1.15
 - User, after the first post office visit with the new phone code (45 post office photos in 8 minutes, one per
   order, all on the right orders): the tracking seemed missing. Checked the saved History, links.json and

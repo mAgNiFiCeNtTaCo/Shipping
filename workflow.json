@@ -1068,6 +1068,28 @@
       "lessons": [
         "Check the saved records before answering: the first answer (ground packages had no tracking) was wrong; they had it."
       ]
+    },
+    {
+      "title": "Review round 3: health check, tooling guards, docs",
+      "date": "2026-11-28",
+      "summary": "The same session finished the review: a health check on the History page, a log that rotates, a test that catches a forgotten cache version, safer build scripts and current docs (246 tests, 1.1.16).",
+      "stages": [
+        {
+          "name": "Solo",
+          "kind": "solo",
+          "sessions": [
+            {
+              "id": "e41cb2ca",
+              "role": "Builder",
+              "start": "2026-11-28T12:50",
+              "end": "2026-11-28T13:50",
+              "did": "serve.py health/LogFile/photo cache, History Check Ship Desk, sw-check, build + installer-test guards, Stop bat, TEST_REPORT + CONTRACT; 2 tests",
+              "outcome": "done",
+              "files": 16
+            }
+          ]
+        }
+      ]
     }
   ]
 }
