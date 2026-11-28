@@ -7,7 +7,7 @@ stamps, and the TCGplayer import file that marks the batch shipped.
 ## Where it stands (2026-11-28)
 - Working and in daily use: real thermal labels printed and real phone photos/scans sent 2026-10-20; TCGplayer
   import confirmed 2026-10-25; real packing slip read correctly 2026-10-26. Every part has now met real data.
-- **Version 1.1.16** (built and published 2026-11-28, latest on GitHub: health check, review round 3). 1.1.15 (published the same day: envelope tracking from the saved slips). 1.1.14 (published the same day: review fixes rounds 0-2 + own window / browser choice; 1.1.13 was built but never published); never publish 1.1.9. Windows installer for other people:
+- **Version 1.1.17** built 2026-11-28 (tracking prompt, sideways letter labels, photo tidying; not published). **1.1.16** (built and published 2026-11-28, latest on GitHub: health check, review round 3). 1.1.15 (published the same day: envelope tracking from the saved slips). 1.1.14 (published the same day: review fixes rounds 0-2 + own window / browser choice; 1.1.13 was built but never published); never publish 1.1.9. Windows installer for other people:
   `dist\ShipDesk-Setup-<version>.exe` (13 MB, own Python, per-user, no admin), every build kept in `dist\` (log
   `dist\builds.json`). Every /save-progress builds a new one when something changed (`tools/build_installer.py
   --if-changed --test`). MIT licence. Published: https://github.com/mAgNiFiCeNtTaCo/Shipping/releases (v1.0.0, v1.1.0, v1.1.1, v1.1.3, v1.1.4, v1.1.5, v1.1.6, v1.1.10, v1.1.11, v1.1.12, v1.1.14, v1.1.15, v1.1.16 = latest; 1.1.2 and 1.1.7-1.1.9 skipped). A fresh install sets itself up
@@ -17,7 +17,7 @@ stamps, and the TCGplayer import file that marks the batch shipped.
   18 checks).
 - Runs in the background (no window) and starts with Windows; on/off switch + "Start with Windows" box at the top of
   the page, or `Start Ship Desk.bat` / `Stop Ship Desk.bat` -> http://127.0.0.1:5091/ . Works offline.
-- Tests: `python tools/test.py` = **246 passed, 0 failed** (2026-11-28: 222 in the browser + 24 server checks);
+- Tests: `python tools/test.py` = **253 passed, 0 failed** (2026-11-28: 229 in the browser + 24 server checks);
   `tools/test_installer.py` 17 checks.
 - TCGplayer's own Order List export dropped on the page is checked against Ship Desk (forgotten uploads go back in the
   import file, missed and canceled orders listed); History has a "Not sent to TCGplayer yet" filter.
@@ -25,7 +25,7 @@ stamps, and the TCGplayer import file that marks the batch shipped.
   tracked slip PDF (confirmed on a real slip 2026-11-19) and prints envelope labels for plain envelopes: 2 per 4x6
   cut apart, one 6x4 landscape, or 8 per letter sheet. A printed label's barcode was read back from a phone photo
   and matched TCGplayer's slip.
-- 12 print formats (9 below + the three envelope-label formats): thermal 4x6, thermal 6x4 sideways (upright page, turned layout), letter 1/2/3/4 per page,
+- 13 print formats (9 below + the three envelope-label formats + sideways letter halves): thermal 4x6, thermal 6x4 sideways (upright page, turned layout), letter 1/2/3/4 per page,
   label + slip, Avery 5160, #10 envelope. Labels, envelopes and slips carry an order QR code (switchable).
 - History page (header switch) of every order labelled or shipped; generated files save into `Saved\` (gitignored),
   named by time and buyers (`Labels 2026-10-21 14-05 - 3 orders - A, B, C.pdf`). The loaded orders stay through
@@ -40,6 +40,25 @@ stamps, and the TCGplayer import file that marks the batch shipped.
   on (tailnet only, https://<pc>.<tailnet>.ts.net:5091/phone.html).
 
 ## Log
+### 2026-11-28: three additions (tracking prompt on the phone, print formats, the held-back round 3 items); 1.1.17
+- User: "do the 3 suggestions" (the list offered after round 3).
+- **Tracking prompt** (64155b6): the phone list carries `needsTracking`; scanning such an order's QR code asks for the
+  shipping label's barcode, an unknown tracking barcode scanned next is offered for that order (one tap), a post
+  office photo for an order still without tracking is held back once. Came from this morning's question about
+  ground packages.
+- **Print** (e0eb88a): format `letter2side` (two half sheets, each a tall 5.5 x 8.5 label, drawn with `sideways`);
+  the full-sheet `letter1` address starts at 40 pt. Looked at pictures of both. 13 formats now.
+- **Held-back items**, done at the user's word: `archive_photos` + **Tidy away photos older than 6 months**
+  (Photos\Archive, photos.json paths follow); backup option **photos too** and archived photos never copied twice
+  (9d462e5). Phone storage: one picture per photo in a second database `shipdesk-phone-pics`, lines without bytes;
+  older lines still send (f81d78a). `proofpack.js` = the proof pack's PDF drawing, out of app.js (d90d1ed); the
+  rest of app.js stays one file (too tangled to split safely).
+- Tests: **253 passed** (229 browser + 24 server; 7 new, 5 of them the new format's standard set). Slop scan clean.
+- **1.1.17 built**: installer test over 1.1.16 and zip test all good. Not published (the user's call).
+- Not tried on the real iPhone yet: the tracking prompt and the new phone storage. User: restart Ship Desk, reopen
+  the iPhone page, try two packages first.
+- Resources: see the brain's RESOURCES.md for this save's snapshot.
+
 ### 2026-11-28: review round 3 (health check, tooling guards, docs); 1.1.16
 - User: "do round 3". Built (1053b04): serve.py `health()` + `GET /api/health`, History page **Check Ship Desk**
   (`checkHealth`: quiet unless something is wrong); a log line per phone photo, `LogFile` that starts again past

@@ -1090,6 +1090,28 @@
           ]
         }
       ]
+    },
+    {
+      "title": "Three additions: tracking prompt, print formats, held-back items",
+      "date": "2026-11-28",
+      "summary": "The same session built the phone's tracking-barcode prompt, a sideways letter format with a bigger full-sheet address, photo tidying with a backup option, one-picture phone storage and a proof-pack module (253 tests, 1.1.17).",
+      "stages": [
+        {
+          "name": "Solo",
+          "kind": "solo",
+          "sessions": [
+            {
+              "id": "e41cb2ca",
+              "role": "Builder",
+              "start": "2026-11-28T14:00",
+              "end": "2026-11-28T15:20",
+              "did": "phone.js wantsTracking + pics database, render.js letter2side, serve.py archive_photos + backup photos option, proofpack.js; 7 tests; docs",
+              "outcome": "done",
+              "files": 18
+            }
+          ]
+        }
+      ]
     }
   ]
 }
