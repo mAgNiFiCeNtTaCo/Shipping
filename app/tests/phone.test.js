@@ -1273,4 +1273,39 @@ Object.assign(tests, {
   },
 });
 
+// (Last on purpose: it moves every order's photos into Photos\Archive.)
+tests["photos: old orders' photos move to Archive and still open; the backup can leave photos out"] = async () => {
+  const key = (await link()).code;
+  const H = { "X-Ship-Desk-Key": key };
+  const jpeg = (n) => new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 1, n, n]);
+  const send = (id, order, body) => fetch("/api/phone/photo?" + new URLSearchParams({ order, name: "Test Buyer", kind: "packed", id, taken: "2026-10-20T10:11:12" }), { method: "POST", headers: H, body });
+  ok((await (await send("arch11aaa", "ARCH-1", jpeg(1))).json()).ok, "a photo to tidy away");
+  eq((await fetch("/api/photos-archive?months=6", { method: "POST" })).status, 403, "only Ship Desk's own page");
+  eq((await fetch("/api/photos-archive?months=x", { method: "POST", headers: PC })).status, 400, "months must be a number");
+  const none = await (await fetch("/api/photos-archive?months=6", { method: "POST", headers: PC })).json();
+  eq([none.ok, none.moved], [true, 0], "nothing is 6 months old");
+  await new Promise((r) => setTimeout(r, 1200)); // (months=0 means "before this second")
+  const all = await (await fetch("/api/photos-archive?months=0", { method: "POST", headers: PC })).json();
+  ok(all.ok && all.moved >= 1 && all.orders >= 1, JSON.stringify(all));
+  const mine = (await photosOnPc())["ARCH-1"];
+  ok(/^Archive\/ARCH-1 Test Buyer\/Packed /.test(mine.photos[0].file), "listed in its new place: " + mine.photos[0].file);
+  eq((await fetch(`/api/photo?id=arch11aaa&order=ARCH-1`, { headers: PC })).status, 200, "and it still opens");
+  // A later photo of the same order joins it there.
+  const later = await (await send("arch22bbb", "ARCH-1", jpeg(2))).json();
+  ok(later.ok && later.file.startsWith("Archive/ARCH-1 Test Buyer/"), "a later photo joins the archived folder: " + later.file);
+  // Backup: archived photos aren't copied (again), and with "photos too" unticked no picture is.
+  ok((await (await send("arch33ccc", "FRESH-1", jpeg(3))).json()).ok, "a fresh photo");
+  let st = await (await fetch("/api/backup?photos=0", { method: "POST", headers: PC })).json();
+  eq(st.photos, false, "switched off");
+  st = await (await fetch("/api/backup?now=1", { method: "POST", headers: PC })).json();
+  let files = (await (await fetch("/__backup")).json()).files;
+  ok(files.includes("Photos/photos.json"), "the list of photos still goes");
+  ok(!files.some((f) => f.startsWith("Photos/FRESH-1")) && !files.some((f) => f.startsWith("Photos/Archive/")), "no pictures: " + files.filter((f) => f.startsWith("Photos/")).join(", "));
+  await fetch("/api/backup?photos=1", { method: "POST", headers: PC });
+  await fetch("/api/backup?now=1", { method: "POST", headers: PC });
+  files = (await (await fetch("/__backup")).json()).files;
+  ok(files.some((f) => f.startsWith("Photos/FRESH-1 Test Buyer/")), "with photos on, the fresh one is copied");
+  ok(!files.some((f) => f.startsWith("Photos/Archive/")), "archived ones never go a second time");
+};
+
 export { tests };

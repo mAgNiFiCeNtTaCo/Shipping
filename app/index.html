@@ -355,6 +355,7 @@
     </div>
     <div id="health-row" class="backup-row small" hidden>
       <button type="button" id="btn-health" class="link">Check Ship Desk</button>
+      <button type="button" id="btn-photos-archive" class="link" title="Moves the photo folders of orders with no new photo in 6 months into Photos\Archive. They stay in History and open as before.">Tidy away photos older than 6 months</button>
       <span id="health-text" class="muted" aria-live="polite"></span>
     </div>
     <div id="health-box" class="msg" role="status" hidden></div>
@@ -362,6 +363,7 @@
       <label class="check"><input type="checkbox" id="backup-on"> Back up the <code>Saved</code> folder every hour to</label>
       <label class="sr" for="backup-to">Where the backup goes</label>
       <select id="backup-to"><option value="dropbox">Dropbox</option><option value="onedrive">OneDrive</option></select>
+      <label class="check"><input type="checkbox" id="backup-photos"> photos too</label>
       <span id="backup-text" class="muted" aria-live="polite"></span>
       <button type="button" id="btn-backup-now" class="link">Back up now</button>
       <button type="button" id="btn-backup-open" class="link">Open the backup folder</button>

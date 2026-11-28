@@ -1785,6 +1785,21 @@ export async function checkHealth({ show = false } = {}) {
   return h;
 }
 
+/** Move the photo folders of orders with no new photo in `months` months into Photos\\Archive (they stay in History). */
+export async function archiveOldPhotos(months = 6) {
+  if (!window.confirm(`Move the photos of orders with no new photo in ${months} months into the Photos folder's Archive? They stay in History and open as before.`)) return null;
+  try {
+    const d = await (await shipdeskFetch(`api/photos-archive?months=${months}`, { method: "POST" })).json();
+    if (!d.ok) throw new Error(d.error || "");
+    showMsg($("#health-box"), "ok", d.moved ? `Moved ${plural(d.moved, "photo")} of ${plural(d.orders, "order")} into Photos\\Archive.` : `No order's photos are older than ${months} months: nothing to tidy away.`);
+    await refreshPhotos();
+    return d;
+  } catch (e) {
+    showMsg($("#health-box"), "error", "The photos couldn't be moved.", [e && e.message ? e.message : "Is Ship Desk running?"]);
+    return null;
+  }
+}
+
 export async function loadBackup() {
   try {
     const r = await shipdeskFetch("api/backup");
@@ -1844,6 +1859,8 @@ function renderBackup() {
   for (const o of to.options) o.disabled = !(s.places && s.places[o.value]);
   to.value = s.to;
   to.disabled = backup.busy;
+  $("#backup-photos").checked = s.photos !== false;
+  $("#backup-photos").disabled = backup.busy;
   $("#btn-backup-now").hidden = $("#btn-backup-open").hidden = !s.available;
   $("#btn-backup-now").disabled = !can;
   $("#backup-text").textContent = !s.available ? `${s.name} isn't set up on this PC.`
@@ -1856,6 +1873,9 @@ function renderBackup() {
 function bindBackup() {
   $("#backup-on").addEventListener("change", (e) => setBackup(e.target.checked));
   $("#backup-to").addEventListener("change", (e) => setBackupPlace(e.target.value));
+  // Photos are the big part of the Saved folder: the backup can leave them out (what it already holds stays there).
+  $("#backup-photos").addEventListener("change", (e) => backupCall("photos=" + (e.target.checked ? "1" : "0")));
+  $("#btn-photos-archive").addEventListener("click", () => archiveOldPhotos(6));
   $("#btn-backup-now").addEventListener("click", backupNow);
   $("#btn-backup-open").addEventListener("click", () => backupCall("open=1"));
 }
@@ -2989,7 +3009,7 @@ export function init() {
 export const api = {
   state, init, loadCsvText, loadPastedText, setFilter, visibleOrders, printOrders, returnAddress, planSettings, useEnvelopeLabels,
   pdfOptions, buildPdf, downloadPdf, matchPasted, importFile, downloadImportFile, pirateFile, downloadPirateShip,
-  clearShipped, renderAll, handleFiles, loadSlipFile, openSlipPicker, loadSlipFromFolder, fillBarcodesFromFolder, checkHealth, trackingElsewhere, today, restoreBatch, clearBatch, applyShipments,
+  clearShipped, renderAll, handleFiles, loadSlipFile, openSlipPicker, loadSlipFromFolder, fillBarcodesFromFolder, checkHealth, archiveOldPhotos, trackingElsewhere, today, restoreBatch, clearBatch, applyShipments,
   renderHistory, historyFile, clearHistory, showView, openSavedFolder, openSavedFile,
   phoneOrders, syncPhoneOrders, refreshPhotos, takePhoneLinks, setOrderNumber, openPhone, openPhotos, rotatePhoto,
   power, checkPower, turnOff, setAutostart, loadBackup, setBackup, setBackupPlace, backupNow,

@@ -31,6 +31,8 @@ the phone API also needs the pairing code (X-Ship-Desk-Key) that the PC page sho
     PC page:  GET  /api/ping                  "Ship Desk is on" (+ the shipdesk://start link once registered)
               POST /api/shutdown              the page's Turn off (shipdesk://start turns it on again)
               POST /api/autostart?on=1|0      start with Windows (this user's startup list) or not
+              POST /api/photos-archive?months=N   move the photo folders of orders with no photo in N months into
+                                              Photos/Archive (they stay listed and open as before)
               GET  /api/health                free disk space, photos, notes waiting from the phone, backup, History copy
               GET/POST /api/open-mode         which browser opens Ship Desk and whether in its own window
                                               (POST browser=<id>|default, window=1|0, now=1 = open it that way)
@@ -352,20 +354,29 @@ def backup_folder(place):
     return os.path.join(base, BACKUP_NAME) if base else ""
 
 
-def backup_skipped(rel):
+def backup_skipped(rel, photos=True):
     name = os.path.basename(rel)
-    return (os.path.normcase(rel) in BACKUP_SKIP or name.startswith("ship-desk.log")
-            or name.endswith((".tmp", ".part")))
+    if os.path.normcase(rel) in BACKUP_SKIP or name.startswith("ship-desk.log") or name.endswith((".tmp", ".part")):
+        return True
+    parts = os.path.normcase(rel).split(os.sep)
+    if parts[0] == os.path.normcase(FOLDERS["photos"]) and len(parts) > 1:
+        # Archived photos were backed up where they were before (the backup never deletes): not a second time.
+        # photos = False: the backup leaves the pictures out (the list of them still goes).
+        if parts[1] == os.path.normcase(ARCHIVE_FOLDER):
+            return True
+        if not photos and name != "photos.json":
+            return True
+    return False
 
 
-def copy_new_files(src, dest):
+def copy_new_files(src, dest, photos=True):
     """Copy the files under src that dest doesn't have yet or has an older copy of. -> (copied, files, failed)"""
     copied = files = failed = 0
     for folder, _dirs, names in os.walk(src):
         for name in names:
             path = os.path.join(folder, name)
             rel = os.path.relpath(path, src)
-            if backup_skipped(rel):
+            if backup_skipped(rel, photos):
                 continue
             files += 1
             target = os.path.join(dest, rel)
@@ -390,13 +401,14 @@ def backup_status(save_root, folder_for=backup_folder):
     to = s.get("to") if s.get("to") in BACKUP_PLACES else "onedrive"  # backups made before Dropbox went to OneDrive
     dest = folder_for(to)
     return {"on": bool(s.get("on")), "to": to, "name": BACKUP_PLACES[to], "available": bool(dest), "folder": dest,
+            "photos": s.get("photos") is not False,  # the pictures go in the backup unless switched off
             "places": {p: bool(folder_for(p)) for p in BACKUP_PLACES}, "at": str(s.get("at", "")),
             "copied": int(s.get("copied") or 0), "files": int(s.get("files") or 0), "error": str(s.get("error", ""))}
 
 
 def save_backup_status(save_root, status):
     os.makedirs(save_root, exist_ok=True)
-    write_json(os.path.join(save_root, BACKUP_SETTINGS), {k: status[k] for k in ("on", "to", "at", "copied", "files", "error")})
+    write_json(os.path.join(save_root, BACKUP_SETTINGS), {k: status[k] for k in ("on", "to", "photos", "at", "copied", "files", "error")})
 
 
 def backup_into(save_root, st):
@@ -408,7 +420,7 @@ def backup_into(save_root, st):
     elif there == here or there.startswith(here + os.sep) or here.startswith(there + os.sep):
         st["error"] = "The backup folder can't be inside the Saved folder (or the other way round)."
     else:
-        copied, files, failed = copy_new_files(save_root, dest)
+        copied, files, failed = copy_new_files(save_root, dest, st.get("photos", True))
         st.update(at=time.strftime("%Y-%m-%d %H:%M"), copied=copied, files=files,
                   error=f"{failed} file{'s' if failed != 1 else ''} couldn't be copied (in use?): tried again next time." if failed else "")
     save_backup_status(save_root, st)
@@ -421,7 +433,7 @@ def run_backup(save_root, folder_for=backup_folder):
         return backup_into(save_root, backup_status(save_root, folder_for))
 
 
-def set_backup(save_root, on=None, to=None, folder_for=backup_folder):
+def set_backup(save_root, on=None, to=None, folder_for=backup_folder, photos=None):
     """Switch the hourly backup on/off and/or pick where it goes; backs up right away when it ends up on (in one
     step, so nobody sees the new place with no backup yet)."""
     with backup_lock:
@@ -431,6 +443,8 @@ def set_backup(save_root, on=None, to=None, folder_for=backup_folder):
             st.update(to=to, name=BACKUP_PLACES[to], folder=dest, available=bool(dest), at="", copied=0, files=0, error="")
         if on is not None:
             st["on"] = bool(on)
+        if photos is not None:
+            st["photos"] = bool(photos)
         if st["on"]:
             return backup_into(save_root, st)
         save_backup_status(save_root, st)
@@ -1077,7 +1091,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return
         if url.path not in ("/api/save", "/api/open-folder", "/api/open-file", "/api/phone-orders", "/api/phone-key", "/api/phone-access",
                             "/api/links-done", "/api/photos-rekey", "/api/photo-rotate", "/api/shutdown",
-                            "/api/autostart", "/api/history-copy", "/api/backup", "/api/update", "/api/open-mode",
+                            "/api/autostart", "/api/history-copy", "/api/backup", "/api/update", "/api/open-mode", "/api/photos-archive",
                             "/api/tailscale-install", "/api/tailscale-login"):
             self.send_error(404)
             return
@@ -1103,6 +1117,17 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             how = self.show_page(f"http://127.0.0.1:{self.server.server_address[1]}/") if arg("now") == "1" else ""
             self.reply(200, {"ok": True, "opened": how, **self.open_mode()})
             return
+        if url.path == "/api/photos-archive":
+            try:
+                months = int(arg("months"))
+            except ValueError:
+                months = -1
+            if not 0 <= months <= 120:
+                self.reply(400, {"ok": False, "error": "Say how many months (0 to 120)."})
+                return
+            moved, folders = self.archive_photos(months)
+            self.reply(200, {"ok": True, "moved": moved, "orders": folders})
+            return
         if url.path == "/api/backup":
             if arg("open") == "1":
                 st = backup_status(self.save_root, self.backup_folder_for)
@@ -1111,13 +1136,13 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     return
                 os.makedirs(st["folder"], exist_ok=True)
                 self.open_folder(st["folder"])
-            elif arg("on") in ("0", "1") or arg("to") in BACKUP_PLACES:
+            elif arg("on") in ("0", "1") or arg("to") in BACKUP_PLACES or arg("photos") in ("0", "1"):
                 on = {"0": False, "1": True}.get(arg("on"))
-                st = set_backup(self.save_root, on, arg("to") or None, self.backup_folder_for)
+                st = set_backup(self.save_root, on, arg("to") or None, self.backup_folder_for, {"0": False, "1": True}.get(arg("photos")))
             elif arg("now") == "1":
                 st = run_backup(self.save_root, self.backup_folder_for)
             else:
-                self.reply(400, {"ok": False, "error": "Say on, to, now or open."})
+                self.reply(400, {"ok": False, "error": "Say on, to, photos, now or open."})
                 return
             self.reply(200, {"ok": not st["error"], **st})
             return
@@ -1464,6 +1489,49 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if p.get("order") == key and self.photo_path(p):
                 return os.path.dirname(self.photo_path(p))
         return None
+
+    def archive_photos(self, months):
+        """Move the photo folders of orders whose newest photo arrived more than `months` months ago into
+        Photos\\Archive. The photos stay listed and open as before (photos.json gets the new places); the Photos folder
+        itself keeps only the recent orders. -> (photos moved, order folders moved)"""
+        root = self.photo_dir()
+        before = time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(time.time() - months * 30.5 * 86400))
+        with lock:
+            photos = self.photo_index()
+            newest = {}
+            for p in photos:
+                folder = os.path.dirname(str(p.get("file", "")).replace("\\", "/"))
+                newest[folder] = max(newest.get(folder, ""), str(p.get("received") or p.get("taken") or ""))
+            moved = folders = 0
+            for folder, last in sorted(newest.items()):
+                if not folder or "/" in folder or folder == ARCHIVE_FOLDER or not last or last >= before:
+                    continue
+                src = os.path.join(root, folder)
+                if not os.path.isdir(src):
+                    continue
+                dest = os.path.join(root, ARCHIVE_FOLDER, folder)
+                try:
+                    os.makedirs(os.path.join(root, ARCHIVE_FOLDER), exist_ok=True)
+                    if os.path.exists(dest):  # an earlier part of this order is there already: join it
+                        for name in os.listdir(src):
+                            os.replace(os.path.join(src, name), unique_path(dest, name))
+                        os.rmdir(src)
+                    else:
+                        os.replace(src, dest)
+                except OSError:
+                    continue  # in use: left where it is, tried again next time
+                folders += 1
+                for p in photos:
+                    f = str(p.get("file", "")).replace("\\", "/")
+                    if os.path.dirname(f) == folder:
+                        name = os.path.basename(f)
+                        if not os.path.isfile(os.path.join(dest, name)):
+                            continue
+                        p["file"] = f"{ARCHIVE_FOLDER}/{folder}/{name}"
+                        moved += 1
+            if folders:
+                write_json(os.path.join(root, "photos.json"), {"photos": photos})
+        return moved, folders
 
     def photo_summary(self):
         """{order key: {contents, packed, postoffice, total, photos: [{id, kind, taken, file}]}} (files that still exist)."""
