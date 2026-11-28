@@ -949,7 +949,7 @@ Object.assign(tests, {
     win.confirm = () => true;
     const count = async (key) => (((await photosOnPc())[key] || {}).postoffice || 0);
     const said = () => doc.querySelector("#scan-msg").textContent;
-    const A = "SAMPLE-0001", B = "SAMPLE-0006", C = "SAMPLE-0007", D = "SAMPLE-0009";
+    const A = "SAMPLE-0001", B = "SAMPLE-0002", C = "SAMPLE-0010", D = "SAMPLE-0009"; // (A-C: envelope orders without earlier post office photos)
     const before = { a: await count(A), b: await count(B), c: await count(C) };
     try {
       phone.openScanner();
@@ -1004,6 +1004,46 @@ Object.assign(tests, {
       phone.handleScan("SHIPDESK:" + D);
       eq(phone.scan.fresh, [D], "scanned: the current one");
       ok(new RegExp("Post office photo for " + D).test(said()), said());
+    } finally {
+      clearInterval(painter);
+      phone.closeScanner(false);
+    }
+    dropFrames();
+  },
+
+  "camera: an order that needs a tracked label asks for its barcode, and warns before a post office photo without one": async () => {
+    const { win, doc, phone } = await phoneWithOrders();
+    const cam = doc.createElement("canvas");
+    cam.width = 640; cam.height = 480;
+    const paint = () => { const g = cam.getContext("2d"); g.fillStyle = "#d8d2c4"; g.fillRect(0, 0, 640, 480); };
+    paint();
+    const painter = setInterval(paint, 100);
+    win.navigator.mediaDevices.getUserMedia = async () => cam.captureStream(10);
+    const said = () => doc.querySelector("#scan-msg").textContent;
+    const order = (key) => phone.state.orders.find((o) => o.key === key);
+    eq([order("SAMPLE-0006").needsTracking, order("SAMPLE-0001").needsTracking], [true, false], "the PC says which orders need a tracked label");
+    try {
+      phone.openScanner();
+      await waitFor(() => phone.scan.stream && doc.querySelector("#scan-video").videoWidth, "the camera to start");
+      doc.querySelector('#cam-kinds button[data-kind="postoffice"]').click();
+      phone.handleScan("SHIPDESK:SAMPLE-0006");
+      ok(/needs a tracking number: scan the long barcode/.test(said()), said());
+      ok(/no tracking yet/.test(doc.querySelector("#scan-found").textContent), "the chip says so");
+      // The mailer's barcode next: the order is offered straight away, one tap.
+      phone.handleScan("420054019400111899223344550606");
+      ok(!doc.querySelector("#scan-ask-confirm").hidden && /Tess Okafor/.test(doc.querySelector("#scan-ask-who").textContent), doc.querySelector("#scan-ask-who").textContent);
+      doc.querySelector("#scan-ask-yes").click();
+      await waitFor(() => order("SAMPLE-0006").tracking === "9400111899223344550606", "the tracking number on the order");
+      ok(!/no tracking yet/.test(doc.querySelector("#scan-found").textContent), "chip back to normal");
+      await waitFor(() => !doc.querySelector("#cam-shutter").disabled && !phone.scan.ask, "the camera again");
+      eq(await phone.shoot(), 1, "photo taken: " + said());
+      // Another one, photo without scanning its barcode: a warning first, the second tap takes it.
+      phone.scan.last = "";
+      phone.handleScan("SHIPDESK:SAMPLE-0007");
+      eq(await phone.shoot(), 0, "held back once");
+      ok(/SAMPLE-0007 needs a tracking number and has none.*tap the shutter again/.test(said()), said());
+      eq(await phone.shoot(), 1, "taken anyway on the second tap");
+      await waitFor(async () => (await phone.queueAll()).length === 0, "everything to reach the PC");
     } finally {
       clearInterval(painter);
       phone.closeScanner(false);

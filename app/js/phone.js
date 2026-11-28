@@ -757,6 +757,9 @@ function orderFromKey(key) {
   return { key, id: key, source: "csv", name: "", city: "", state: "", zip: "", scanned: true };
 }
 
+/** Needs a tracked label and has no tracking number yet. */
+const wantsTracking = (o) => !!(o && o.needsTracking && !o.tracking);
+
 function addFound(o) {
   if (!state.orders.some((x) => x.key === o.key)) state.orders.push(o);
   if (scan.found.includes(o.key)) {
@@ -773,7 +776,12 @@ function addFound(o) {
   scan.found.push(o.key);
   if (scan.steps.length) scan.fresh = [o.key]; else scan.fresh.push(o.key);
   hit();
-  scanSay(`Got ${orderLabel(o)}${o.name && o.id ? " · " + o.name : ""}. Scan the next one, or take the photo.`);
+  // An order that needs a tracked label and has no tracking number yet (picked by its QR code or from the list):
+  // ask for the barcode on its shipping label now, so the number isn't missed (2026-11-28).
+  if (wantsTracking(o)) {
+    scan.wantTracking = o.key;
+    scanSay(`Got ${orderLabel(o)}${o.name && o.id ? " · " + o.name : ""}. It needs a tracking number: scan the long barcode on its shipping label too.`);
+  } else scanSay(`Got ${orderLabel(o)}${o.name && o.id ? " · " + o.name : ""}. Scan the next one, or take the photo.`);
   renderScan();
   return true;
 }
@@ -794,7 +802,9 @@ export function handleScan(text) {
     else if (!scan.ask || scan.ask.tracking !== s.tracking) {
       scan.ask = { tracking: s.tracking, carrier: s.carrier };
       scan.askSearch = "";
-      scan.askPick = null;
+      // The order just scanned is waiting for exactly this: offer it straight away (one tap on "Yes, this order").
+      const waiting = state.orders.find((o) => o.key === scan.wantTracking && scan.found.includes(o.key) && wantsTracking(o));
+      scan.askPick = waiting ? waiting.key : null;
       scan.askDrawn = "";
       hit();
       scanSay("");
@@ -857,7 +867,10 @@ export async function linkTracking(key, tracking, carrier = "") {
   o.shipped = o.shipped || localStamp().slice(0, 10);
   lsSet(LS.orders, { orders: state.orders, photos: state.photos, updated: state.updated });
   scan.ask = null; scan.askPick = null; scan.askDrawn = "";
+  if (scan.wantTracking === key) scan.wantTracking = "";
   addFound(o);
+  if (scan.found.includes(key)) scanSay(`Tracking number added to ${orderLabel(o)}. Take its photo, or scan the next one.`);
+  renderScan();
   toast(`Tracking number added to ${orderLabel(o)}.`);
   await loadQueue();
   render();
@@ -997,6 +1010,14 @@ export async function shoot() {
   const onScreen = (keys) => keys.filter((k) => scan.found.includes(k));
   const target = [...(!post ? scan.found : onScreen(scan.fresh).length ? onScreen(scan.fresh) : onScreen(scan.lastPost))];
   if (!target.length) { scanSay("Scan the next order's label, then take its post office photo."); return 0; }
+  // A post office photo marks the order shipped: say so once when one of them still needs its tracking number.
+  const bare = post ? target.map((key) => state.orders.find((x) => x.key === key)).filter(wantsTracking) : [];
+  const asked = target.join("|");
+  if (bare.length && scan.noTrackingOk !== asked) {
+    scan.noTrackingOk = asked;
+    scanSay(`${bare.map(orderLabel).join(", ")} ${bare.length === 1 ? "needs a tracking number and has" : "need tracking numbers and have"} none. Scan the long barcode on the shipping label, or tap the shutter again to take the photo anyway.`);
+    return 0;
+  }
   scan.shooting = true;
   try {
     const deg = photoTurn();
@@ -1099,6 +1120,8 @@ export async function openScanner(startWith = [], { steps = false } = {}) {
   scan.lastPost = startWith.length && !scan.fresh.length ? [...startWith] : [];
   scan.steps = steps ? [...startWith] : [];
   if (steps) nextStep();
+  scan.wantTracking = "";
+  scan.noTrackingOk = "";
   scan.shots = [];
   scan.ask = null; scan.askPick = null; scan.askDrawn = "";
   scan.last = "";
@@ -1172,7 +1195,9 @@ function renderScan() {
     const o = byKey.get(k) || { key: k, id: k };
     const done = scan.posted.includes(k), now = scan.steps.length > 0 && scan.fresh[0] === k;
     const next = !now && !done && state.kind === "postoffice" && scan.fresh.includes(k); // the next post office photo is for these
-    return el("li", { class: "chip" + (done ? " done" : "") + (now ? " now" : "") + (next ? " next" : "") }, el("span", { text: (done ? "✓ " : now ? "▶ " : "") + orderLabel(o) }),
+    const bare = wantsTracking(o) && !done;
+    return el("li", { class: "chip" + (done ? " done" : "") + (now ? " now" : "") + (next ? " next" : "") + (bare ? " bare" : "") },
+      el("span", { text: (done ? "✓ " : now ? "▶ " : "") + orderLabel(o) + (bare ? " · no tracking yet" : "") }),
       el("button", { type: "button", class: "chip-x", "data-unscan": k, "aria-label": `Remove ${orderLabel(o)}`, text: "×" }));
   }));
   const n = scan.found.length;

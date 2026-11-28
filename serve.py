@@ -138,7 +138,9 @@ PHOTO_KINDS = {"contents": "Contents", "packed": "Packed", "postoffice": "Post o
 PHOTO_ID_OK = re.compile(r"^[A-Za-z0-9-]{6,40}$")
 UNDO_MINUTES = 120  # how long after it arrived the phone may take a photo back
 TAKEN_OK = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$")
-ORDER_FIELDS = ("key", "id", "source", "name", "city", "state", "zip", "labelled", "format", "shipped", "inBatch", "tracking")
+ORDER_FIELDS = ("key", "id", "source", "name", "city", "state", "zip", "labelled", "format", "shipped", "inBatch", "tracking",
+                "needsTracking")  # needsTracking: the order needs a tracked label (the phone asks for its barcode)
+ORDER_FLAGS = ("inBatch", "needsTracking")
 TRACKING_OK = re.compile(r"^[0-9A-Z]{8,40}$")
 CARRIERS = {"", "USPS", "UPS", "FedEx", "DHL"}
 MAX_LINK_BYTES = 4096
@@ -1412,7 +1414,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 continue
             row = {k: o.get(k) for k in ORDER_FIELDS}
             for k, v in row.items():
-                row[k] = bool(v) if k == "inBatch" else str(v if v is not None else "")[:200]
+                row[k] = bool(v) if k in ORDER_FLAGS else str(v if v is not None else "")[:200]
             clean.append(row)
         if not self.phone_code(create=False):
             # No phone set up yet: don't keep a copy of the order list on disk.
@@ -1675,7 +1677,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     @staticmethod
     def link_row(ln):
         """An order-list row for a phone link the PC hasn't taken yet."""
-        row = {k: "" for k in ORDER_FIELDS}
+        row = {k: (False if k in ORDER_FLAGS else "") for k in ORDER_FIELDS}
         row.update(key=ln["order"], id=ln.get("orderId", ""), source=ln.get("source", ""), name=ln.get("name", ""),
                    city=ln.get("city", ""), state=ln.get("state", ""), zip=ln.get("zip", ""),
                    tracking=ln["tracking"], shipped=ln["taken"][:10], inBatch=False)

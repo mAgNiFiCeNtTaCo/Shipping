@@ -2064,22 +2064,28 @@ function bindPower() {
   checkPower();
 }
 
+// Does an order need a tracked label (so the phone asks for its barcode at the post office)? $49.99 and up always;
+// a "tracking recommended" order only when it isn't going as an envelope label or with TCGplayer's own barcode.
+const needsTrackedLabel = (tag, format, hasBarcode) => tag === "tracking-required" || tag === "signature"
+  || (tag === "tracking-recommended" && !hasBarcode && !ENVELOPE_FORMATS.includes(format));
+
 /** The orders the phone can pick from: the History list plus the batch loaded now (name, city, ZIP; no street). */
 export function phoneOrders() {
   const out = new Map();
   for (const r of Object.values(state.history)) {
     out.set(r.key, { key: r.key, id: r.id, source: r.source, name: r.name, city: r.city, state: r.state, zip: r.zip,
       labelled: r.lastPrintedAt || r.printedAt || "", format: formatName(r.format), shipped: r.shipped ? (r.shippedAt || today()) : "",
-      inBatch: false, tracking: r.tracking || "" });
+      inBatch: false, tracking: r.tracking || "", needsTracking: needsTrackedLabel(r.tag, r.format, !!r.barcode) });
   }
   for (const o of state.orders) {
     const key = historyKey(o, state.source);
     if (!key || key === "paste:|") continue;
     const cur = out.get(key);
     const tracking = (state.shipped[o.id] || {}).tracking || o.tracking || "";
-    out.set(key, cur ? { ...cur, inBatch: true, tracking: cur.tracking || tracking } : { key, id: state.source === "paste" ? "" : String(o.id || ""),
+    const needs = !!(o.plan && o.plan.tracked) && !barcodeNumber(o.imb);
+    out.set(key, cur ? { ...cur, inBatch: true, tracking: cur.tracking || tracking, needsTracking: cur.needsTracking && needs } : { key, id: state.source === "paste" ? "" : String(o.id || ""),
       source: state.source === "paste" ? "paste" : "csv", name: o.name || "", city: o.city || "", state: o.state || "", zip: o.zip || "",
-      labelled: "", format: "", shipped: isShippedNow(o) ? today() : "", inBatch: true, tracking });
+      labelled: "", format: "", shipped: isShippedNow(o) ? today() : "", inBatch: true, tracking, needsTracking: needs });
   }
   return [...out.values()];
 }
