@@ -31,10 +31,12 @@ function dropFrames() {
 async function clearQueue() {
   dropFrames();
   await sleep(50);
-  await new Promise((resolve) => {
-    const r = indexedDB.deleteDatabase("shipdesk-phone");
-    r.onsuccess = r.onerror = r.onblocked = () => resolve();
-  });
+  for (const name of ["shipdesk-phone", "shipdesk-phone-pics"]) {
+    await new Promise((resolve) => {
+      const r = indexedDB.deleteDatabase(name);
+      r.onsuccess = r.onerror = r.onblocked = () => resolve();
+    });
+  }
 }
 
 async function frame(src, id) {
@@ -1272,6 +1274,46 @@ Object.assign(tests, {
     await clearQueue();
   },
 });
+
+tests["phone storage: a photo for three orders keeps one picture; a photo queued the older way still goes"] = async () => {
+  const { win, doc, phone } = await phoneWithOrders();
+  const idb = (name, store, fn) => new Promise((resolve, reject) => {
+    const open = win.indexedDB.open(name, 1);
+    open.onupgradeneeded = () => open.result.createObjectStore(store, { keyPath: store === "pics" ? "id" : "qid" });
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const t = open.result.transaction(store, "readwrite"), req = fn(t.objectStore(store));
+      t.oncomplete = () => { open.result.close(); resolve(req && req.result); };
+      t.onerror = () => reject(t.error);
+    };
+  });
+  const pics = () => idb("shipdesk-phone-pics", "pics", (st) => st.getAll());
+  const realFetch = win.fetch;
+  win.fetch = () => Promise.reject(new TypeError("Failed to fetch")); // out of reach: everything waits
+  await phone.refresh();
+  phone.state.pick = new Set(["SAMPLE-0001", "SAMPLE-0002", "SAMPLE-0003"]); // (some are shipped by now: not in the To do list)
+  phone.render();
+  doc.querySelector('#kinds button[data-kind="packed"]').click();
+  eq(await phone.addFiles([await photoFile("pile.png", 900, 600)]), 1);
+  const lines = await phone.queueAll();
+  eq([lines.length, lines.filter((q) => q.bytes).length, lines.every((q) => q.size > 0), (await pics()).length], [3, 0, true, 1], "three lines, one picture");
+  ok(/1 waiting/.test(doc.querySelector("#status").textContent), "counted as one photo: " + doc.querySelector("#status").textContent);
+  // A line written by the older page (the bytes on the line itself) is still on the phone.
+  const old = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 5, 5, 5, 5]).buffer;
+  await idb("shipdesk-phone", "queue", (st) => st.put({ qid: "oldstyle1|SAMPLE-0004", id: "oldstyle1", order: "SAMPLE-0004", name: "", label: "SAMPLE-0004",
+    kind: "contents", taken: "2026-10-20T10:11:12", type: "image/jpeg", bytes: old, created: 1, error: "" }));
+  const was = (await photosOnPc())["SAMPLE-0004"] || { contents: 0 };
+  win.fetch = realFetch; // back in reach
+  await phone.refresh();
+  await waitFor(async () => (await phone.queueAll()).length === 0, "everything to be sent");
+  eq((await pics()).length, 0, "the picture is gone once its last line is sent");
+  const pc = await photosOnPc();
+  eq(["SAMPLE-0001", "SAMPLE-0002", "SAMPLE-0003"].map((k) => pc[k].packed > 0), [true, true, true], "on all three orders");
+  eq(pc["SAMPLE-0004"].contents, was.contents + 1, "the older line's photo arrived too");
+  dropFrames();
+  clearAll();
+  await clearQueue();
+};
 
 // (Last on purpose: it moves every order's photos into Photos\Archive.)
 tests["photos: old orders' photos move to Archive and still open; the backup can leave photos out"] = async () => {

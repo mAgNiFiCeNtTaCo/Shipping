@@ -75,25 +75,34 @@ function toast(text) {
 }
 
 // ---------- the waiting photos (IndexedDB) ----------
-// photo = { qid, id, order, name, label, kind, taken, type, bytes (ArrayBuffer), created, error }
+// photo = { qid, id, order, name, label, kind, taken, type, size, created, error }  (its picture: PICS, by id)
 // link  = { qid: "link|<id>", link: true, id, order, name, label, tracking, carrier, taken, created, error }
+// A photo for several orders is one line per order here and ONE picture in the second database (PICS, since
+// 2026-11-28): it used to keep the picture's bytes on every line, so a packed photo of 40 orders took 40 times the
+// room and the whole lot was read into memory for every look at the list. Lines written before that still carry
+// their own `bytes` and are sent as they are. (A second database, not a new version of the first: a phone still
+// running the saved older page can open the first one as before.)
+const QUEUE = { name: "shipdesk-phone", store: "queue", key: "qid" };
+const PICS = { name: "shipdesk-phone-pics", store: "pics", key: "id" };
 
-let dbOpen = null;
-function db() {
-  dbOpen = dbOpen || new Promise((resolve, reject) => {
-    const r = indexedDB.open("shipdesk-phone", 1);
-    r.onupgradeneeded = () => r.result.createObjectStore("queue", { keyPath: "qid" });
-    r.onsuccess = () => { r.result.onclose = () => { dbOpen = null; }; resolve(r.result); };
-    r.onerror = () => { dbOpen = null; reject(r.error); };
-  });
-  return dbOpen;
+const dbOpen = new Map();
+function db(which) {
+  if (!dbOpen.has(which.name)) {
+    dbOpen.set(which.name, new Promise((resolve, reject) => {
+      const r = indexedDB.open(which.name, 1);
+      r.onupgradeneeded = () => r.result.createObjectStore(which.store, { keyPath: which.key });
+      r.onsuccess = () => { r.result.onclose = () => dbOpen.delete(which.name); resolve(r.result); };
+      r.onerror = () => { dbOpen.delete(which.name); reject(r.error); };
+    }));
+  }
+  return dbOpen.get(which.name);
 }
 
-async function tx1(mode, fn) {
-  const d = await db();
+async function tx1(which, mode, fn) {
+  const d = await db(which);
   return new Promise((resolve, reject) => {
-    const t = d.transaction("queue", mode);
-    const req = fn(t.objectStore("queue"));
+    const t = d.transaction(which.store, mode);
+    const req = fn(t.objectStore(which.store));
     let out;
     if (req) req.onsuccess = () => { out = req.result; };
     t.oncomplete = () => resolve(out);
@@ -104,18 +113,34 @@ async function tx1(mode, fn) {
 
 // iPhones sometimes drop the storage connection while the page waits in the background: open it again and try
 // once more before giving up (a photo must never vanish because of that).
-async function tx(mode, fn) {
+async function txOf(which, mode, fn) {
   try {
-    return await tx1(mode, fn);
+    return await tx1(which, mode, fn);
   } catch {
-    dbOpen = null;
-    return tx1(mode, fn);
+    dbOpen.delete(which.name);
+    return tx1(which, mode, fn);
   }
 }
+const tx = (mode, fn) => txOf(QUEUE, mode, fn);
 
 export const queueAll = async () => ((await tx("readonly", (s) => s.getAll())) || []).sort((a, b) => a.created - b.created);
 const queuePut = (item) => tx("readwrite", (s) => s.put(item));
 const queueDel = (qid) => tx("readwrite", (s) => s.delete(qid));
+const picPut = (pic) => txOf(PICS, "readwrite", (s) => s.put(pic));
+const picGet = (id) => txOf(PICS, "readonly", (s) => s.get(id));
+const picDel = (id) => txOf(PICS, "readwrite", (s) => s.delete(id));
+/** A photo's line is gone: its picture goes too once no other order's line still needs it. */
+async function dropPic(id) {
+  try {
+    if (!((await queueAll()).some((q) => q.id === id && !q.link))) await picDel(id);
+  } catch { /* a picture left behind only takes room */ }
+}
+/** The bytes to send for a photo line: its own (older lines) or the shared picture. */
+async function bytesFor(item) {
+  if (item.bytes) return item.bytes;
+  const pic = await picGet(item.id).catch(() => null);
+  return pic && pic.bytes ? pic.bytes : null;
+}
 
 // ---------- state ----------
 
@@ -223,16 +248,23 @@ export async function pump() {
   render();
   try {
     for (const item of await queueAll()) {
-      if (undone.has(item.id)) { await queueDel(item.qid); continue; }
+      if (undone.has(item.id)) { await queueDel(item.qid); if (!item.link) await dropPic(item.id); continue; }
       if (item.retryAt && item.retryAt > Date.now()) continue;
-      let r;
+      let r, bytes = null;
+      if (!item.link) {
+        bytes = await bytesFor(item);
+        if (!bytes) { // (should never happen: the picture is kept before its lines are)
+          if (!item.error) await queuePut({ ...item, error: "This photo's picture is missing on the phone: delete it and take it again.", retryAt: Date.now() + RETRY_MAX_MS });
+          continue;
+        }
+      }
       try {
         if (item.link) {
           const body = JSON.stringify({ id: item.id, order: item.order, name: item.name || "", tracking: item.tracking, carrier: item.carrier || "", taken: item.taken });
           r = await call("api/phone/link", { method: "POST", headers: { "Content-Type": "application/json" }, body });
         } else {
           const q = new URLSearchParams({ order: item.order, name: item.name || "", kind: item.kind, id: item.id, taken: item.taken });
-          r = await call("api/phone/photo?" + q, { method: "POST", headers: { "Content-Type": item.type || "image/jpeg" }, body: new Blob([item.bytes], { type: item.type || "image/jpeg" }) }, UPLOAD_MS);
+          r = await call("api/phone/photo?" + q, { method: "POST", headers: { "Content-Type": item.type || "image/jpeg" }, body: new Blob([bytes], { type: item.type || "image/jpeg" }) }, UPLOAD_MS);
         }
       } catch {
         state.link = "down";
@@ -244,6 +276,7 @@ export async function pump() {
         state.link = "ok";
       } else if (r.ok) {
         await queueDel(item.qid);
+        await dropPic(item.id);
         if (undone.has(item.id)) { // taken back while it was on its way: off the PC again
           call("api/phone/photo-delete?id=" + encodeURIComponent(item.id), { method: "POST" }).catch(() => {});
           continue;
@@ -280,7 +313,7 @@ export async function pump() {
 
 async function loadQueue() {
   try {
-    state.queue = (await queueAll()).map(({ bytes, ...rest }) => ({ ...rest, size: bytes ? bytes.byteLength : 0 }));
+    state.queue = (await queueAll()).map(({ bytes, ...rest }) => ({ ...rest, size: bytes ? bytes.byteLength : rest.size || 0 }));
     state.queueError = false;
   } catch {
     // Couldn't read this phone's storage: keep the last list we had and say so (never "all saved").
@@ -340,13 +373,15 @@ export async function addFiles(files, { wait = true, kind = state.kind, keys = n
     const bytes = await prepared.blob.arrayBuffer();
     const id = newId(), taken = localStamp(), now = Date.now();
     try {
+      await picPut({ id, bytes, type: prepared.blob.type || "image/jpeg" }); // the picture first, once
       for (const [i, o] of orders.entries()) {
         await queuePut({ qid: `${id}|${o.key}`, id, order: o.key, name: o.name || "", label: orderLabel(o), kind, taken,
-          type: prepared.blob.type || "image/jpeg", bytes, created: now + i, error: "" });
+          type: prepared.blob.type || "image/jpeg", size: bytes.byteLength, created: now + i, error: "" });
       }
     } catch {
       // Not (all) kept: better no photo than one that is on some of its orders only.
       for (const o of orders) await queueDel(`${id}|${o.key}`).catch(() => {});
+      await picDel(id).catch(() => {});
       trouble = true;
       continue;
     }
@@ -371,6 +406,7 @@ export async function addFiles(files, { wait = true, kind = state.kind, keys = n
 
 async function forget(id) {
   for (const item of state.queue.filter((q) => q.id === id)) await queueDel(item.qid);
+  await dropPic(id);
   state.recent = state.recent.filter((r) => r.id !== id);
   lsSet(LS.recent, state.recent);
   await loadQueue();
@@ -1077,6 +1113,7 @@ export async function undoLast() {
   }
   undone.add(s.id); // a copy on its way right now is taken back when it lands
   for (const item of waiting) await queueDel(item.qid).catch(() => {});
+  await dropPic(s.id);
   const sent = keys.filter((k) => !waiting.some((q) => q.order === k));
   for (const k of sent) {
     const c = state.photos[k];
