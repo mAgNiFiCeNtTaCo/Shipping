@@ -51,6 +51,12 @@ explain in plain words and finish jobs end to end.
   Link `barcodeTrackingUrl` = tcgp.shipment.co/track/<n> (USPS's page doesn't find these). Import file keeps
   "Shipped" for them (tracking.js compares with `o.barcode`; TCGplayer has the number already).
   "Slips in label order" always starts unticked (`loadSettings`), never auto-ticked.
+  Barcode numbers from the folder (2026-11-28: 17 envelopes whose labels were made before History kept `r.barcode`
+  got a post office photo and no tracking): app.js `fillBarcodesFromFolder` reads the slip PDFs listed by
+  `GET /api/slip-files?all=1` (Archive too) with `readSlipPdf(buf, [])`, sets `r.barcode` for `needBarcode()` records
+  (csv, no barcode, no tracking, active in 60 days) and tracking = barcode on shipped ones; runs after
+  `takePhoneLinks` marked orders shipped, at page start, and from `#btn-fill-barcodes`; `slipBarcodes` caches each
+  file per visit.
 - `app/js/render.js` (all PDF formats, `FORMATS`), `app/js/slips.js` (reads TCGplayer's packing-slip PDF).
 - Slip picker (2026-11-27, user: always start in the Packing slips folder, never the last-browsed one): `#btn-slips` ->
   app.js `openSlipPicker` = `#slips-dialog` listing serve.py `GET /api/slip-files` (`slip_files`: PDFs in

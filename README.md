@@ -366,6 +366,10 @@ Click **History** at the top to see every order you made labels for or marked sh
   order then also counts as shipped in step 4, so it goes in the import file next time you load its CSV.
 - Buttons: **All / Labels made, not shipped / Shipped / Not sent to TCGplayer yet**, a search box (order #, buyer, city or tracking),
   **Download history (CSV)** for Excel or Google Sheets, **Remove** on a row, and **Clear history**.
+- **Envelope tracking from your packing slips:** if an envelope order was marked shipped without a tracking number,
+  Ship Desk looks for its TCGplayer slip in the `Saved\Packing slips` folder (the Archive too) and fills in the USPS
+  barcode number as its tracking number. It does this by itself when post office photos arrive and when the page
+  opens; **Find envelope tracking in my packing slips** does it on request and says how many it found.
 - **Two weeks at a time:** **All** and **Shipped** open on the **last 14 days**, counted back from today. The
   **Showing** menu picks an older two weeks (Monday to the Sunday after next, the same periods as the Archive folders
   for labels and slips) or **Every order**. Nothing is removed: the **search box always looks through every order, any date**, and **Labels made, not

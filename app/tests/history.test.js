@@ -441,6 +441,39 @@ tests["import file: an order shipped weeks ago and never sent is named in step 4
   document.getElementById("history-frame").remove();
 };
 
+tests["envelope tracking: an order shipped without its barcode number gets it from the slip in the Packing slips folder"] = async () => {
+  clearStore();
+  const { encodeImb } = await import("../js/imb.js");
+  const { jsPDF } = window.jspdf;
+  const slip = new jsPDF({ unit: "pt", format: "letter" });
+  slip.setFontSize(11);
+  slip.text("Order Number: ENV-77", 56, 60);
+  slip.text(encodeImb("00310123456900000077", "787011234"), 80, 222);
+  slip.text(["Buyer ENV-77", "1 EXAMPLE ST", "AUSTIN, TX 78701-1234"], 80, 236, { lineHeightFactor: 1.4 });
+  slip.setFontSize(8); slip.text("Fold Line", 306, 312);
+  await putSlip(`TCGplayer_PackingSlips_${slipStamp()}.pdf`, new Blob([slip.output("arraybuffer")]));
+  // Labels made and marked shipped (a post office photo) before History kept barcode numbers; one more with no slip.
+  const p = (n) => String(n).padStart(2, "0"), d = new Date(Date.now() - 864e5);
+  const day = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  const hist = {};
+  for (const id of ["ENV-77", "ENV-78"]) {
+    recordPrinted(hist, [order(id)], { format: "thermalEnvelope", when: day + " 09:00" });
+    recordShipped(hist, order(id), { tracking: "", shipped: true }, { when: day + " 15:00" });
+  }
+  save(KEYS.history, hist);
+  const { doc, app } = await openApp("#history");
+  await waitFor(() => /Found the envelope barcode/.test(doc.querySelector("#history-msg").textContent), "the barcode number to be found");
+  const r = app.state.history["ENV-77"];
+  eq([r.tracking, r.barcode, r.carrier], ["00310123456900000077787011234", "00310123456900000077787011234", "USPS"]);
+  eq(app.state.history["ENV-78"].tracking, "", "no slip, no number");
+  ok(/Found the envelope barcode number for 1 order.*1 order still without/.test(doc.querySelector("#history-msg").textContent), doc.querySelector("#history-msg").textContent);
+  ok(/Track on TCGplayer/.test(doc.querySelector('#history-table tr[data-key="ENV-77"]').textContent), "the row links to TCGplayer's tracking page");
+  doc.querySelector("#btn-fill-barcodes").click();
+  await waitFor(() => /No barcode numbers found/.test(doc.querySelector("#history-msg").textContent), "the button says nothing more was found");
+  clearStore();
+  document.getElementById("history-frame").remove();
+};
+
 tests["opening Ship Desk: pick the browser, and its own window where the browser can do that"] = async () => {
   clearStore();
   const H = { "X-Ship-Desk": "1" };

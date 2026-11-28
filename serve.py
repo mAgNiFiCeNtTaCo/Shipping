@@ -43,6 +43,7 @@ the phone API also needs the pairing code (X-Ship-Desk-Key) that the PC page sho
               POST /api/tailscale-install     download Tailscale's signed installer and start it (setup for new PCs)
               POST /api/tailscale-login       sign in / connect Tailscale (gives the sign-in link)
               GET  /api/slip-files            the TCGplayer slip PDFs in Saved/Packing slips, newest first
+                                              (all=1: the archived ones too)
               GET  /api/slip-file?name=       one of them (the page reads it like a dropped PDF)
               GET  /api/update                this version, the newest release, whether to check (Saved/update.json)
               POST /api/update?now=1 | ?on=1|0   check GitHub now (once a day from the page), or switch checking
@@ -223,14 +224,24 @@ SLIP_NAME_OK = re.compile(r"^[^\\/:*?\"<>|\x00-\x1f]{1,200}\.pdf$", re.I)
 SLIP_LIST_MAX = 60
 
 
-def slip_files(save_root):
-    """The TCGplayer slip PDFs in the Packing slips folder, newest first: [{name, size, modified (ms)}]."""
+SLIP_ALL_MAX = 400
+
+
+def slip_files(save_root, archived=False):
+    """The TCGplayer slip PDFs in the Packing slips folder, newest first: [{name, size, modified (ms)}].
+    archived = the ones moved into Archive too (for looking up an older order's envelope barcode), up to SLIP_ALL_MAX."""
     folder = os.path.join(save_root, FOLDERS["slips"])
     files = []
     try:
         entries = list(os.scandir(folder))
     except OSError:
         return folder, files
+    if archived:
+        for base, _dirs, names in os.walk(os.path.join(folder, ARCHIVE_FOLDER)):
+            try:
+                entries += [e for e in os.scandir(base) if e.is_file()]
+            except OSError:
+                pass
     for e in entries:
         try:
             if not e.is_file() or not SLIP_NAME_OK.match(e.name) or e.name.startswith(".") or OWN_SLIP.match(e.name):
@@ -240,7 +251,7 @@ def slip_files(save_root):
         except OSError:
             pass
     files.sort(key=lambda f: f["modified"], reverse=True)
-    return folder, files[:SLIP_LIST_MAX]
+    return folder, files[:SLIP_ALL_MAX if archived else SLIP_LIST_MAX]
 
 
 def find_saved(folder, name):
@@ -927,7 +938,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         elif path == "/api/open-mode":
             self.reply(200, {"ok": True, **self.open_mode()})
         elif path == "/api/slip-files":
-            folder, files = slip_files(self.save_root)
+            folder, files = slip_files(self.save_root, archived=arg("all") == "1")
             self.reply(200, {"ok": True, "folder": folder, "files": files})
         elif path == "/api/slip-file":
             self.send_slip(arg("name"))

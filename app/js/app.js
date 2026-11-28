@@ -947,6 +947,73 @@ function fillBarcodes() {
   if (changed) { saveHistory(); saveShipped(); }
 }
 
+// ---------- envelope barcode numbers from the slips already in the Packing slips folder ----------
+// History only keeps an order's barcode number when its slip was loaded while Ship Desk already did that (labels made
+// before 2026-11-26 have none), so a post office photo marked such envelopes shipped without tracking (2026-11-28: 17
+// of them). The slips are still in Saved\Packing slips (or its Archive): read them and fill the numbers in.
+const slipBarcodes = new Map(); // "<file name>|<modified>" -> { orderId: barcode number } (read once per visit)
+
+/** History's TCGplayer orders with no barcode number and no tracking, active in the last 60 days. */
+function needBarcode() {
+  const since = stamp(new Date(Date.now() - 60 * 864e5));
+  return Object.values(state.history).filter((r) => r && r.source === "csv" && r.id && !r.barcode && !r.tracking
+    && [r.lastPrintedAt, r.shippedAt].some((d) => String(d || "") >= since));
+}
+
+/**
+ * Look the missing barcode numbers up in the slip PDFs of the Packing slips folder. Shipped orders without tracking
+ * get the number as their tracking number. Returns how many orders got one (0 when Ship Desk is off or nothing fits).
+ */
+export async function fillBarcodesFromFolder({ say = false } = {}) {
+  let want = needBarcode();
+  if (!want.length) { if (say) showMsg($("#history-msg"), "info", "Every envelope order in History already has its barcode number or a tracking number."); return 0; }
+  let files;
+  try {
+    const r = await shipdeskFetch("api/slip-files?all=1");
+    files = r.ok ? (await r.json()).files || [] : [];
+  } catch { files = []; }
+  let filled = 0, tracked = 0;
+  for (const f of files) {
+    want = needBarcode();
+    if (!want.length) break;
+    const key = `${f.name}|${f.modified}`;
+    if (!slipBarcodes.has(key)) {
+      const found = {};
+      try {
+        const r = await shipdeskFetch(`api/slip-file?name=${encodeURIComponent(f.name)}`);
+        if (r.ok) {
+          const res = await readSlipPdf(await r.arrayBuffer(), []);
+          for (const [id, entry] of Object.entries(res.byOrder || {})) { const bc = barcodeNumber(entry && entry.imb); if (bc) found[id] = bc; }
+        }
+      } catch { /* a PDF that can't be read has no numbers */ }
+      slipBarcodes.set(key, found);
+    }
+    const found = slipBarcodes.get(key);
+    for (const r of want) {
+      const bc = own(found, r.id);
+      if (!bc || trackingElsewhere(bc, r.key)) continue;
+      r.barcode = bc;
+      filled++;
+      if (r.shipped) {
+        Object.assign(r, { tracking: bc, carrier: "USPS" });
+        const st = own(state.shipped, r.id);
+        if (st && st.shipped && !st.tracking) Object.assign(st, { tracking: bc, carrier: "USPS" });
+        tracked++;
+      }
+    }
+  }
+  if (filled) { saveHistory(); saveShipped(); renderAll(); }
+  const left = needBarcode().length;
+  if (filled || say) {
+    showMsg($("#history-msg"), filled ? "ok" : "info",
+      filled ? `Found the envelope barcode number for ${plural(filled, "order")} in your packing slips${tracked ? ` (${tracked} shipped: it is their tracking number now)` : ""}.`
+        : "No barcode numbers found in your packing slips for the orders that lack one.",
+      left ? [`${plural(left, "order")} still without: their slips aren't in the Packing slips folder, or have no USPS barcode (plain stamped envelopes).`] : []);
+    if (filled) toast(`Envelope tracking added to ${plural(filled, "order")} from your packing slips.`);
+  }
+  return filled;
+}
+
 function barcodeOf(id) {
   const o = state.orders.find((x) => x.id === id);
   if (barcodeNumber(o && o.imb)) return barcodeNumber(o.imb);
@@ -1590,6 +1657,7 @@ function bindHistory() {
     toast("History cleared.");
   });
   $("#btn-history-restore").addEventListener("click", () => restoreHistoryCopy());
+  $("#btn-fill-barcodes").addEventListener("click", () => fillBarcodesFromFolder({ say: true }));
   $("#btn-history-keep").addEventListener("click", () => {
     if (window.confirm("Keep this browser's History and replace the saved copy with it? (The earlier copy stays in Saved\\History\\Backups.)")) keepThisHistory();
   });
@@ -2081,6 +2149,7 @@ export async function takePhoneLinks() {
   renderAll();
   const said = [tracked ? `${plural(tracked, "tracking number")} added` : "", shipped ? `${plural(shipped, "order")} marked shipped (post office photo)` : ""].filter(Boolean);
   if (said.length) toast(`From your phone: ${said.join(", ")}.`);
+  if (shipped) fillBarcodesFromFolder(); // envelopes marked shipped: their barcode numbers from the slips, if History lacks them
   if (clashes.length) {
     showMsg($("#match-msg"), "warn", `Your phone gave ${plural(clashes.length, "tracking number")} to the wrong order (left off)`,
       clashes.map(({ ln, other }) => `${ln.tracking} was put on ${ln.name || ln.orderId || ln.order} on the phone, but it is already on ${whose(other)}. Nothing changed on ${ln.name || "that order"}.`));
@@ -2467,7 +2536,7 @@ function bindPhone() {
     if (!$("#history-view").hidden) refreshPhotos();
   }, 20000);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") takePhoneLinks(); });
-  takePhoneLinks();
+  takePhoneLinks().then(() => fillBarcodesFromFolder()).catch(() => {});
 }
 
 function renderProfiles() {
@@ -2894,7 +2963,7 @@ export function init() {
 export const api = {
   state, init, loadCsvText, loadPastedText, setFilter, visibleOrders, printOrders, returnAddress, planSettings, useEnvelopeLabels,
   pdfOptions, buildPdf, downloadPdf, matchPasted, importFile, downloadImportFile, pirateFile, downloadPirateShip,
-  clearShipped, renderAll, handleFiles, loadSlipFile, openSlipPicker, loadSlipFromFolder, trackingElsewhere, today, restoreBatch, clearBatch, applyShipments,
+  clearShipped, renderAll, handleFiles, loadSlipFile, openSlipPicker, loadSlipFromFolder, fillBarcodesFromFolder, trackingElsewhere, today, restoreBatch, clearBatch, applyShipments,
   renderHistory, historyFile, clearHistory, showView, openSavedFolder, openSavedFile,
   phoneOrders, syncPhoneOrders, refreshPhotos, takePhoneLinks, setOrderNumber, openPhone, openPhotos, rotatePhoto,
   power, checkPower, turnOff, setAutostart, loadBackup, setBackup, setBackupPlace, backupNow,
