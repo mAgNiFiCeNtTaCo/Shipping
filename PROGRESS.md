@@ -7,10 +7,10 @@ stamps, and the TCGplayer import file that marks the batch shipped.
 ## Where it stands (2026-11-28)
 - Working and in daily use: real thermal labels printed and real phone photos/scans sent 2026-10-20; TCGplayer
   import confirmed 2026-10-25; real packing slip read correctly 2026-10-26. Every part has now met real data.
-- **Version 1.1.16** built 2026-11-28 (health check, review round 3; not published). **1.1.15** (built and published 2026-11-28, latest on GitHub: envelope tracking from the saved slips). 1.1.14 (published the same day: review fixes rounds 0-2 + own window / browser choice; 1.1.13 was built but never published); never publish 1.1.9. Windows installer for other people:
+- **Version 1.1.16** (built and published 2026-11-28, latest on GitHub: health check, review round 3). 1.1.15 (published the same day: envelope tracking from the saved slips). 1.1.14 (published the same day: review fixes rounds 0-2 + own window / browser choice; 1.1.13 was built but never published); never publish 1.1.9. Windows installer for other people:
   `dist\ShipDesk-Setup-<version>.exe` (13 MB, own Python, per-user, no admin), every build kept in `dist\` (log
   `dist\builds.json`). Every /save-progress builds a new one when something changed (`tools/build_installer.py
-  --if-changed --test`). MIT licence. Published: https://github.com/mAgNiFiCeNtTaCo/Shipping/releases (v1.0.0, v1.1.0, v1.1.1, v1.1.3, v1.1.4, v1.1.5, v1.1.6, v1.1.10, v1.1.11, v1.1.12, v1.1.14, v1.1.15 = latest; 1.1.2 and 1.1.7-1.1.9 skipped). A fresh install sets itself up
+  --if-changed --test`). MIT licence. Published: https://github.com/mAgNiFiCeNtTaCo/Shipping/releases (v1.0.0, v1.1.0, v1.1.1, v1.1.3, v1.1.4, v1.1.5, v1.1.6, v1.1.10, v1.1.11, v1.1.12, v1.1.14, v1.1.15, v1.1.16 = latest; 1.1.2 and 1.1.7-1.1.9 skipped). A fresh install sets itself up
   completely: first-run checklist, guided Tailscale phone setup, update notice. Since 2026-11-20 every build also
   makes `dist\ShipDesk-<version>-portable.zip` (no installer: unzip, double-click "Start Ship Desk"), for PCs where
   Windows or an antivirus objects to the unsigned installer; 1.1.4's zip is on the release (`tools/test_portable.py`
@@ -54,7 +54,7 @@ stamps, and the TCGplayer import file that marks the batch shipped.
   solve, and moving photo files is risky; the health check warns under 3 GB), the phone queue storing one copy per
   picture (a storage change right after the post office flow settled), splitting app.js (no user benefit).
 - Tests: **246 passed** (222 browser + 24 server; 2 new). Slop scan of README and TEST_REPORT clean.
-- **1.1.16 built**: installer test over 1.1.15 and zip test all good. Not published (the user's call).
+- **1.1.16 built**: installer test over 1.1.15 and zip test all good. Published 2026-11-28 at the user's request (checked for buyer data first).
 - The 2026-11-27 review is finished. Open for the user: restart Ship Desk; GitHub Support purge of the old example
   name; click through the installer's own-window question once by hand.
 - Resources: see the brain's RESOURCES.md for this save's snapshot.
