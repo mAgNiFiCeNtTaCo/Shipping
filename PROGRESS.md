@@ -40,6 +40,24 @@ stamps, and the TCGplayer import file that marks the batch shipped.
   on (tailnet only, https://<pc>.<tailnet>.ts.net:5091/phone.html).
 
 ## Log
+### 2026-11-29: compared with tcgquickship.com; no changes
+- The user asked which is better. Read its homepage, pricing, privacy policy, terms and one help page (most help
+  pages not read). It is a hosted service (Star Three LLC): free plan charges $0.12 per label plus postage, paid
+  plans $15 / $29 / $59 a month; buyer names and addresses are uploaded to its servers (kept 18 months after
+  shipping). Ahead of Ship Desk: a beta Chrome extension that pulls TCGplayer orders in and marks them shipped,
+  other marketplaces (eBay, ManaPool, CardNexus, Whatnot ...), card scanning / inventory / pricing, an on-screen pick
+  list with card pictures, postage and insurance bought inside the tool. Ship Desk ahead: nothing leaves the PC, no
+  fees, TCGplayer's free envelope barcode on our labels, 13 print formats, post office photos + proof pack, offline.
+- **Decision (user: "nahh ours is better"):** stay with Ship Desk; nothing to copy. The pick list with card pictures
+  was offered and not taken up.
+- Asked whether several import files stay easy to keep track of: yes (each order's `sent`, later files leave sent
+  orders out, History's Not sent yet filter, the Order List check). The catch told to the user: an order counts as
+  sent when the file is MADE, so upload each file straight away.
+- "Are we done improving?": yes for now. Not yet tried for real: the phone's tracking-barcode prompt, Undo last
+  photo, the phone's new photo storage on a big visit, the installer's own-window question. Later changes come from
+  use, a USPS price change, or TCGplayer changing its export / slip.
+- No code or app file changed; no new build (1.1.18 stays the latest, published).
+
 ### 2026-11-28: every tracking number cleared by one click, brought back; bulk clears removed; 1.1.18
 - User: "i did something that cleared all tracking, undo that and do not make that an option, history tracking
   should never be deleted like that". Cause: **Clear shipped marks** in step 4, which since round 2 (my change of

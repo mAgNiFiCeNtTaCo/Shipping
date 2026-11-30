@@ -1137,6 +1137,28 @@
       "lessons": [
         "Widening a destructive button (Clear shipped marks also clearing History) cost the user every tracking number; the backup taken first saved it."
       ]
+    },
+    {
+      "title": "Compared with tcgquickship.com; no changes",
+      "date": "2026-11-29",
+      "summary": "The user asked which tool is better; the comparison (fees and uploaded buyer data there, auto-sync and other marketplaces there, privacy and proof photos here) ended with staying on Ship Desk, nothing changed.",
+      "stages": [
+        {
+          "name": "Solo",
+          "kind": "solo",
+          "sessions": [
+            {
+              "id": "e41cb2ca",
+              "role": "Builder",
+              "start": "2026-11-29T18:20",
+              "end": "2026-11-29T19:00",
+              "did": "Read the other site's pages, compared feature by feature, answered how import files keep track and what is left untried",
+              "outcome": "done",
+              "files": 0
+            }
+          ]
+        }
+      ]
     }
   ]
 }
