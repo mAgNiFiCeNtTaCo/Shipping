@@ -372,6 +372,7 @@ table.orders { width: 100%; border-collapse: collapse; font-size: .93rem; }
 .money-table tr.sum th, .money-table tr.sum td { font-weight: 700; border-top: 1px solid var(--line-strong); padding-top: 6px; }
 .money-table tr.sum + tr th, .money-table tr.sum + tr td { padding-top: 8px; }
 .money-table tr.made th, .money-table tr.made td { font-size: 1.08rem; }
+.money-table tr.made th .sub { font-size: .78rem; }
 .money #money-note { margin: 8px 0 0; }
 .money details.sub { margin-top: 10px; }
 .history-search { flex: 0 1 340px; min-width: 0; }

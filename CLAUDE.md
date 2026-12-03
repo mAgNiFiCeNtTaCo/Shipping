@@ -157,7 +157,9 @@ explain in plain words and finish jobs end to end.
   known), and `labelCost` = Pirate Ship's "Cost" (pirate.js shipments carry `cost`; app.js `applyShipments` sets it
   for matches and for labels already on their order). A label without a price = `labelCost` 4.75 (+ `signatureCost`
   at $250+); supplies per envelope / package. `fillShippingPaid` takes older records' shipping paid from `KEYS.rows`.
-  Settings `#money-form` -> `KEYS.money` (changed values only). It does not know what the cards cost the seller.
+  Settings `#money-form` -> `KEYS.money` (changed values only). Percentages (2026-12-03): `feesPct`, `costsPct`
+  (fees + stamps + labels + supplies) and `keptPct`, all of cards + shipping paid, shown under the fees and Money
+  made rows. It does not know what the cards cost the seller.
 - History can't lose tracking in bulk (2026-11-28, the user's rule): no clear buttons. serve.py `save_history_copy`
   puts the saved copy aside as a named backup when a save takes shipped/tracking off `HISTORY_LOSS` (5) or more
   orders; `GET /api/history-backups` + `/api/history-backup?name=` (`HISTORY_BACKUP_OK`); History page **Bring back

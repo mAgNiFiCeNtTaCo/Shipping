@@ -1664,12 +1664,12 @@ export function renderMoney(period = state.historyPeriod) {
   $("#money-table tbody").replaceChildren(
     row("Cards sold", t.sold, { sub: `${plural(t.orders, "order")}, ${plural(t.cards, "card")}` }),
     row("Shipping buyers paid", t.shippingPaid, { sub: t.shippingUnknown ? `not known for ${plural(t.shippingUnknown, "older order")} (counted as $0)` : "" }),
-    row("TCGplayer fees", t.fees, { minus: true, sub: `estimate: ${m.commissionPct}% commission + ${m.processingPct}% and ${money(m.processingFlat)} an order for payment` }),
+    row("TCGplayer fees", t.fees, { minus: true, sub: `${t.feesPct}% of what buyers paid; estimate: ${m.commissionPct}% commission + ${m.processingPct}% and ${money(m.processingFlat)} an order for payment` }),
     row("After fees", t.afterFees, { cls: "sum" }),
     row("Stamps", t.stamps, { minus: true, sub: `estimate, ${plural(t.envelopes, "envelope")}` }),
     row("Tracked labels", t.labelCost, { minus: true, sub: !t.labels ? "none" : `${plural(t.labels, "package")}: ${t.labelsKnown ? `${t.labelsKnown} at Pirate Ship's price` : ""}${t.labelsKnown && estimated ? ", " : ""}${estimated ? `${estimated} estimated at ${money(m.labelCost)}` : ""}` }),
     row("Shipping supplies", t.supplies, { minus: true, sub: `estimate: ${money(m.envelopeSupplies)} an envelope, ${money(m.packageSupplies)} a package` }),
-    row("Money made", t.made, { cls: "sum made" }));
+    row("Money made", t.made, { cls: "sum made", sub: `fees and shipping took ${t.costsPct}% of what buyers paid${t.keptPct >= 0 ? `, you kept ${t.keptPct}%` : ""}` }));
   const notes = [
     "What you paid for the cards isn't counted: Ship Desk doesn't know it.",
     estimated ? "Drop Pirate Ship's Shipments export on the page to use the real label prices." : "",

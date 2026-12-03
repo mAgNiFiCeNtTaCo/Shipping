@@ -59,7 +59,9 @@ export function orderMoney(r, settings, planSettings) {
 /**
  * moneySummary(records, settings, planSettings) -> dollars:
  * { orders, cards, sold, shippingPaid, shippingUnknown, fees, afterFees, envelopes, stamps, labels, labelsKnown,
- *   labelCost, supplies, shippingCosts, made, canceled, other }
+ *   labelCost, supplies, shippingCosts, made, feesPct, costsPct, keptPct, canceled, other }
+ * feesPct / costsPct / keptPct = TCGplayer's fees / fees + shipping costs / what is left, as a percentage (one
+ * decimal) of what buyers paid (cards + shipping); 0 when nothing was paid.
  * Counts TCGplayer orders (source "csv") that TCGplayer hasn't canceled. canceled / other = how many records were
  * left out (canceled orders / pasted addresses and scanned mailers with no order).
  */
@@ -82,6 +84,9 @@ export function moneySummary(records, settings, planSettings) {
   const afterFees = t.sold + t.shippingPaid - t.fees;
   const shippingCosts = t.stamps + t.labelCost + t.supplies;
   const d = (c) => c / 100;
-  return { ...t, sold: d(t.sold), shippingPaid: d(t.shippingPaid), fees: d(t.fees), afterFees: d(afterFees), stamps: d(t.stamps),
+  const paid = t.sold + t.shippingPaid;
+  const pct = (c) => (paid > 0 ? Math.round(c * 1000 / paid) / 10 : 0);
+  const costsPct = pct(t.fees + shippingCosts);
+  return { ...t, feesPct: pct(t.fees), costsPct, keptPct: paid > 0 ? Math.round((100 - costsPct) * 10) / 10 : 0, sold: d(t.sold), shippingPaid: d(t.shippingPaid), fees: d(t.fees), afterFees: d(afterFees), stamps: d(t.stamps),
     labelCost: d(t.labelCost), supplies: d(t.supplies), shippingCosts: d(shippingCosts), made: d(afterFees - shippingCosts) };
 }

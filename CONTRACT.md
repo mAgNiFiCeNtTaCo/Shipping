@@ -258,7 +258,8 @@ app.js `restoreBatch`, forgotten after `BATCH_DAYS` = 14 or by `clearBatch`; sli
 `shipdesk.history`, `shipdesk.historyCopy`, `shipdesk.welcome`, `shipdesk.updateSkip`, `shipdesk.rows`, `shipdesk.money`
 (store.js `KEYS`). History records may carry `shippingPaid`, `postage` and `labelCost` (dollars) for money.js:
 `moneySummary(records, settings, planSettings)` -> `{ orders, cards, sold, shippingPaid, shippingUnknown, fees, afterFees,
-envelopes, stamps, labels, labelsKnown, labelCost, supplies, shippingCosts, made, canceled, other }`.
+envelopes, stamps, labels, labelsKnown, labelCost, supplies, shippingCosts, made, feesPct, costsPct, keptPct, canceled, other }`
+(the three Pct fields: fees / fees + shipping costs / what is left, as a percentage of cards + shipping paid, one decimal).
 `save` returns false when the browser couldn't keep the value, and tells `onSaveFail`'s handler.
 
 ## Done means

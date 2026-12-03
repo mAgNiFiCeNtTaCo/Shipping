@@ -1181,6 +1181,28 @@
           ]
         }
       ]
+    },
+    {
+      "title": "Money summary: percentages; 1.1.20",
+      "date": "2026-12-03",
+      "summary": "The Money box now says what percentage of the buyers' money went to TCGplayer's fees, what fees and shipping took together, and what was kept (256 tests, 1.1.20 built).",
+      "stages": [
+        {
+          "name": "Solo",
+          "kind": "solo",
+          "sessions": [
+            {
+              "id": "e41cb2ca",
+              "role": "Builder",
+              "start": "2026-12-03T17:15",
+              "end": "2026-12-03T17:35",
+              "did": "Added feesPct / costsPct / keptPct to money.js and the two lines on the page, tests and guide text",
+              "outcome": "done",
+              "files": 9
+            }
+          ]
+        }
+      ]
     }
   ]
 }

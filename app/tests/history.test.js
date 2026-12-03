@@ -120,6 +120,8 @@ const tests = {
     eq([t.sold, t.shippingPaid, t.fees, t.afterFees], [370, 1.31, 50.1, 321.21]);
     eq([t.envelopes, t.stamps, t.labels, t.labelsKnown, t.labelCost, t.supplies], [1, 0.82, 2, 1, 12.95, 0.9]);
     eq([t.shippingCosts, t.made], [14.67, 306.54]);
+    eq([t.feesPct, t.costsPct, t.keptPct], [13.5, 17.4, 82.6], "shares of the 371.31 buyers paid");
+    eq([moneySummary([]).feesPct, moneySummary([]).keptPct], [0, 0]);
     // The person's own rates and estimates.
     const mine = moneySummary(recs, { commissionPct: 0, processingPct: 0, processingFlat: 0, labelCost: 6, signatureCost: 0, envelopeSupplies: 0, packageSupplies: 0 });
     eq([mine.fees, mine.labelCost, mine.supplies, mine.made], [0, 10.5, 0, 371.31 - 0.82 - 10.5]);
@@ -237,6 +239,10 @@ tests["app: the History page adds up the money; Pirate Ship's label prices and y
   ok(dollars(r["TCGplayer fees"]) < 0 && dollars(r["Stamps"]) < 0 && dollars(r["Tracked labels"]) < 0, JSON.stringify(r));
   const t = app.renderMoney();
   eq(dollars(r["Money made"]), t.made);
+  const subs = Object.fromEntries([...doc.querySelectorAll("#money-table tr")].map((tr) => [tr.querySelector("th").firstChild.textContent, (tr.querySelector(".sub") || {}).textContent || ""]));
+  ok(subs["TCGplayer fees"].startsWith(`${t.feesPct}% of what buyers paid`), subs["TCGplayer fees"]);
+  eq(subs["Money made"], `fees and shipping took ${t.costsPct}% of what buyers paid, you kept ${t.keptPct}%`);
+  ok(t.feesPct > 10 && t.feesPct < t.costsPct && Math.abs(t.costsPct + t.keptPct - 100) < 0.01, JSON.stringify([t.feesPct, t.costsPct, t.keptPct]));
   eq(Math.round((t.sold + t.shippingPaid - t.fees - t.stamps - t.labelCost - t.supplies) * 100), Math.round(t.made * 100), "the lines add up");
   ok(/estimated at \$4\.75/.test(box.textContent) && !/Pirate Ship's price/.test(doc.querySelector("#money-table").textContent), "labels are estimates so far");
   ok(/older order/.test(box.textContent) === false, "the file said what every buyer paid");

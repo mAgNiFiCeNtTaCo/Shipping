@@ -387,7 +387,8 @@ Click **History** at the top to see every order you made labels for or marked sh
   shipped** and **Not sent to TCGplayer yet** always list every date, so nothing unfinished hides in an older period.
 - **Money:** under the Showing menu, a box adds up the orders of that period: cards sold, the shipping buyers paid,
   TCGplayer's fees, what is left after fees, then stamps, tracked labels and shipping supplies, and **Money made**
-  at the bottom. Sales and shipping paid come from TCGplayer's file. The fees are worked out from TCGplayer's rates
+  at the bottom. The fees line says what percentage of the buyers' money went to TCGplayer, and the bottom line
+  says what percentage fees and shipping took together and how much you kept. Sales and shipping paid come from TCGplayer's file. The fees are worked out from TCGplayer's rates
   (10.75% commission, 2.5% + $0.30 an order for payment), and stamps and supplies are estimates. A tracked label
   counts at $4.75 until you drop Pirate Ship's **Shipments** export on the page: then each package uses the price
   you paid. **Fees and cost estimates** under the box changes any of these numbers. What you paid for the cards
