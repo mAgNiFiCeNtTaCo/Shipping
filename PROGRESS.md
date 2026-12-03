@@ -4,10 +4,10 @@ Ship Desk: a local browser app that does what tcgspeedshipper.com does (our own 
 "Export Shipping" CSV and get address labels, packing slips and envelopes as one PDF, a shipping plan with
 stamps, and the TCGplayer import file that marks the batch shipped.
 
-## Where it stands (2026-11-28)
+## Where it stands (2026-12-03)
 - Working and in daily use: real thermal labels printed and real phone photos/scans sent 2026-10-20; TCGplayer
   import confirmed 2026-10-25; real packing slip read correctly 2026-10-26. Every part has now met real data.
-- **Version 1.1.18** (built and published 2026-11-28, latest on GitHub: no bulk clear of History, bring back an earlier History, plus 1.1.17's additions; 1.1.17 was built but never published). **1.1.16** (built and published 2026-11-28, latest on GitHub: health check, review round 3). 1.1.15 (published the same day: envelope tracking from the saved slips). 1.1.14 (published the same day: review fixes rounds 0-2 + own window / browser choice; 1.1.13 was built but never published); never publish 1.1.9. Windows installer for other people:
+- **Version 1.1.19** (built 2026-12-03, not published: the History page's money summary). **1.1.18** (built and published 2026-11-28, latest on GitHub: no bulk clear of History, bring back an earlier History, plus 1.1.17's additions; 1.1.17 was built but never published). **1.1.16** (built and published 2026-11-28, latest on GitHub: health check, review round 3). 1.1.15 (published the same day: envelope tracking from the saved slips). 1.1.14 (published the same day: review fixes rounds 0-2 + own window / browser choice; 1.1.13 was built but never published); never publish 1.1.9. Windows installer for other people:
   `dist\ShipDesk-Setup-<version>.exe` (13 MB, own Python, per-user, no admin), every build kept in `dist\` (log
   `dist\builds.json`). Every /save-progress builds a new one when something changed (`tools/build_installer.py
   --if-changed --test`). MIT licence. Published: https://github.com/mAgNiFiCeNtTaCo/Shipping/releases (v1.0.0, v1.1.0, v1.1.1, v1.1.3, v1.1.4, v1.1.5, v1.1.6, v1.1.10, v1.1.11, v1.1.12, v1.1.14, v1.1.15, v1.1.16, v1.1.18 = latest; 1.1.2 and 1.1.7-1.1.9 skipped). A fresh install sets itself up
@@ -40,6 +40,33 @@ stamps, and the TCGplayer import file that marks the batch shipped.
   on (tailnet only, https://<pc>.<tailnet>.ts.net:5091/phone.html).
 
 ## Log
+### 2026-12-03: money summary on the History page; 1.1.19
+- User: "can we add a total money made? show all costs of sold cards, then show fees and then money made after
+  fees. also include shipping fees, estimates is fine ... also include cost of shipping things that are over $50 as
+  those tend to be more costly since i buy them on pirateship".
+- New `app/js/money.js` (`moneySummary`, `orderMoney`, `shipsWithLabel`) and a **Money** box on the History page
+  (`#money`, app.js `renderMoney`) for the period in the Showing menu: cards sold, shipping buyers paid, TCGplayer
+  fees, after fees, stamps, tracked labels, shipping supplies, money made. TCGplayer orders only; canceled orders
+  and scanned mailers with no order are left out and counted in the note.
+- Fees: TCGplayer's Level 1-4 rates, looked up 2026-12-03 (`FEES_CHECKED`): 10.75% of items + shipping, at most $75 a
+  product, plus 2.5% + $0.30 an order. Sales tax isn't in the file, so the payment fee runs a little low (said on
+  the page). Every rate and estimate is a setting under **Fees and cost estimates** (`KEYS.money`, changed values only).
+- Costs: stamps = the plan's postage (History records now keep `postage`; older ones are worked out from value and
+  card count); supplies $0.10 an envelope / $0.40 a package (my guesses, the user was told to set their own); a
+  tracked label = Pirate Ship's real price when known, else $4.75 (+ $3.70 signature at $250+).
+- Real label prices: pirate.js reads the Shipments export's "Cost" column; `applyShipments` puts it on the order
+  (`labelCost`), also for labels whose tracking was already there, so dropping an old export prices past packages.
+- History records now keep `shippingPaid` (only when the order says: missing = not known, shown as "not known for N
+  older orders (counted as $0)"). `fillShippingPaid` fills it for orders loaded in the last 14 days from `KEYS.rows`.
+- Decided against: guessing the shipping paid on older orders; counting what the cards cost (Ship Desk doesn't
+  know it; the page says so).
+- Tests: 256 pass (232 in the browser + 24 server checks; 3 new: money sums, History keeps the two fields, the
+  page with a Pirate Ship price and own rates). Slop check of the changed files: no hits
+  (`AI_SlopAgent\reports\2026-12-03-Shipping.md`). sw `shipdesk-v57`.
+- Installer **1.1.19** built and tested (setup + zip); not published. Open: the user should set their own supplies
+  and label estimates, and drop a Pirate Ship Shipments export to see real label prices.
+- Resources: 1 processes, CPU 0% of a core (0.0% of the PC), RAM 40 MB (0.1%), GPU 0.0%, ports 5091, disk 946 MB; whole PC: CPU 8% of 32 threads, RAM 25.8 of 64 GB used, GPU 30%.
+
 ### 2026-11-29: compared with tcgquickship.com; no changes
 - The user asked which is better. Read its homepage, pricing, privacy policy, terms and one help page (most help
   pages not read). It is a hosted service (Star Three LLC): free plan charges $0.12 per label plus postage, paid

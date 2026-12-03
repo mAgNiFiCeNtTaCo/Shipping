@@ -93,6 +93,7 @@ const COLUMNS = {
   name: ["recipient", "recipientname", "name", "shiptoname"],
   created: ["createddate", "created", "date", "shipdate", "labelcreated"],
   status: ["status", "labelstatus"],
+  cost: ["cost", "labelcost", "price", "amount"],
   orderId: ["orderid", "order", "ordernumber", "orderno"],
   zip: ["zipcode", "zip", "postalcode", "recipientzip"],
 };
@@ -114,7 +115,8 @@ export function isoDate(text) {
 }
 
 /**
- * readShipments(rows) -> { shipments: [{ name, tracking, carrier, created, status, orderId, zip }], voided, headers }
+ * readShipments(rows) -> { shipments: [{ name, tracking, carrier, cost, created, status, orderId, zip }], voided, headers }
+ * cost = what the label cost in dollars (0 when the file doesn't say).
  * rows = the export's rows (header row first), from readXlsx or parseCsv. Voided / refunded labels are left out
  * (counted in `voided`); so are rows without a tracking number.
  */
@@ -131,7 +133,9 @@ export function readShipments(rows) {
     if (!tracking) continue;
     const status = cell(r, "status");
     if (/void|refund|cancel/i.test(status)) { voided++; continue; }
+    const cost = parseFloat(cell(r, "cost").replace(/[^0-9.]/g, ""));
     shipments.push({ name: cell(r, "name").replace(/[\s,]+$/, ""), tracking, carrier: detectCarrier(tracking) || "USPS",
+      cost: cost > 0 ? cost : 0,
       created: isoDate(cell(r, "created")), status, orderId: cell(r, "orderId"), zip: cell(r, "zip") ? normalizeZip(cell(r, "zip")) : "" });
   }
   return { shipments, voided, headers: head };
@@ -162,7 +166,7 @@ const firstLast = (key) => { const w = key.split(" "); return w.length > 1 ? `${
  * on an order -> already; a buyer whose orders have other tracking -> conflicts; no order or several -> unmatched
  * with the reason (never guessed); labels with no order that are older than every order known -> older (an
  * export of all time reaches back before Ship Desk).
- *   matches: [{ orderId, tracking, carrier, name }], already: [{ orderId, tracking }],
+ *   matches: [{ orderId, tracking, carrier, name, cost }], already: [{ orderId, tracking, cost }],
  *   conflicts: [{ name, tracking, orderId, has }], unmatched: [{ name, tracking, why }], older: [{ name, tracking }]
  */
 export function matchShipments(shipments, candidates) {
@@ -175,7 +179,7 @@ export function matchShipments(shipments, candidates) {
   const sorted = [...(shipments || [])].sort((a, b) => (a.created || "").localeCompare(b.created || ""));
   for (const s of sorted) {
     const has = trackingOf.get(s.tracking);
-    if (has) { out.already.push({ orderId: has, tracking: s.tracking }); continue; }
+    if (has) { out.already.push({ orderId: has, tracking: s.tracking, cost: s.cost || 0 }); continue; }
     let pool = s.orderId ? list.filter((c) => c.id === s.orderId) : [];
     if (!pool.length) {
       const key = nameKey(s.name);
@@ -193,7 +197,7 @@ export function matchShipments(shipments, candidates) {
     if (open.length > 1 && open.some((c) => !c.shipped)) open = open.filter((c) => !c.shipped); // envelopes ticked Shipped go last
     if (open.length === 1) {
       taken.add(open[0].id);
-      out.matches.push({ orderId: open[0].id, tracking: s.tracking, carrier: s.carrier, name: s.name });
+      out.matches.push({ orderId: open[0].id, tracking: s.tracking, carrier: s.carrier, name: s.name, cost: s.cost || 0 });
     } else if (open.length > 1) {
       out.unmatched.push({ name: s.name, tracking: s.tracking, why: `${open.length} orders without tracking for this buyer` });
     } else {

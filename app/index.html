@@ -379,6 +379,27 @@
         <span id="history-period-note" class="muted small"></span>
       </div>
       <p id="history-totals" class="totals" aria-live="polite"></p>
+      <div id="money" class="money" hidden>
+        <h3 id="money-h"></h3>
+        <table id="money-table" class="money-table">
+          <caption class="sr">Sales, TCGplayer's fees and shipping costs of these orders.</caption>
+          <tbody></tbody>
+        </table>
+        <p id="money-note" class="muted small"></p>
+        <details class="sub" id="money-settings">
+          <summary>Fees and cost estimates</summary>
+          <form id="money-form" class="form-grid" novalidate>
+            <label class="f c2">TCGplayer commission (%) <input name="commissionPct" type="number" step="0.01" min="0"></label>
+            <label class="f c2">Payment processing (%) <input name="processingPct" type="number" step="0.01" min="0"></label>
+            <label class="f c2">Processing fee per order ($) <input name="processingFlat" type="number" step="0.01" min="0"></label>
+            <label class="f c2">Supplies per envelope ($) <input name="envelopeSupplies" type="number" step="0.01" min="0"></label>
+            <label class="f c2">Supplies per package ($) <input name="packageSupplies" type="number" step="0.01" min="0"></label>
+            <label class="f c2">Tracked label, price not known ($) <input name="labelCost" type="number" step="0.01" min="0"></label>
+            <label class="f c2">Signature, $250+ orders ($) <input name="signatureCost" type="number" step="0.01" min="0"></label>
+          </form>
+          <p class="muted small"><span id="money-rates-note"></span> <button type="button" id="money-reset" class="link">Reset to the usual values</button></p>
+        </details>
+      </div>
       <div class="table-wrap">
         <table id="history-table" class="orders history">
           <caption class="sr">Orders you made labels for or marked shipped.</caption>

@@ -14,6 +14,7 @@ export const KEYS = {
   welcome: "shipdesk.welcome", // the first-run checklist: { hidden, format, sample, phone }
   updateSkip: "shipdesk.updateSkip", // a newer version the person said "Not now" to
   rows: "shipdesk.rows", // TCGplayer rows of every file loaded, by order # (full addresses): app.js ROW_DAYS
+  money: "shipdesk.money", // the History page's fee rates and cost estimates the person changed (money.js)
   batch: "shipdesk.batch", // the loaded orders (file or pasted text) so a reload keeps them; app.js BATCH_DAYS
 };
 

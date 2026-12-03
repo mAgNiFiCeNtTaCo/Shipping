@@ -1159,6 +1159,28 @@
           ]
         }
       ]
+    },
+    {
+      "title": "Money summary on the History page; 1.1.19",
+      "date": "2026-12-03",
+      "summary": "The History page now adds up sales, TCGplayer's fees, stamps, labels and supplies for a period and shows the money made; Pirate Ship's export supplies real label prices (256 tests, 1.1.19 built).",
+      "stages": [
+        {
+          "name": "Solo",
+          "kind": "solo",
+          "sessions": [
+            {
+              "id": "e41cb2ca",
+              "role": "Builder",
+              "start": "2026-12-03T12:45",
+              "end": "2026-12-03T13:35",
+              "did": "Built money.js and the Money box, kept shipping paid / postage / label cost on History records, read Pirate Ship's Cost column, added tests and guide text",
+              "outcome": "done",
+              "files": 15
+            }
+          ]
+        }
+      ]
     }
   ]
 }

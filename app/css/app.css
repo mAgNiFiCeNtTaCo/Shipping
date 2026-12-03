@@ -363,6 +363,17 @@ table.orders { width: 100%; border-collapse: collapse; font-size: .93rem; }
 .history-period label { font-weight: 650; }
 .history-period select { width: auto; flex: 0 1 auto; min-height: 36px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; max-width: 100%; }
 .history-period select:disabled { opacity: .55; }
+.money { margin: 4px 0 16px; padding: 14px 16px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; max-width: 640px; }
+.money h3 { margin: 0 0 8px; font-size: 1rem; }
+.money-table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+.money-table th { text-align: left; font-weight: 500; padding: 3px 12px 3px 0; }
+.money-table th .sub { display: block; font-weight: 400; font-size: .84rem; color: var(--muted); }
+.money-table td { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; padding: 3px 0; vertical-align: top; }
+.money-table tr.sum th, .money-table tr.sum td { font-weight: 700; border-top: 1px solid var(--line-strong); padding-top: 6px; }
+.money-table tr.sum + tr th, .money-table tr.sum + tr td { padding-top: 8px; }
+.money-table tr.made th, .money-table tr.made td { font-size: 1.08rem; }
+.money #money-note { margin: 8px 0 0; }
+.money details.sub { margin-top: 10px; }
 .history-search { flex: 0 1 340px; min-width: 0; }
 .history-search input { width: 100%; min-height: 40px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface-2); }
 .history .c-printed { white-space: nowrap; }

@@ -571,8 +571,15 @@ export const tests = {
     const r = readShipments(rows);
     eq(r.voided, 1, "the refunded label is left out");
     eq(r.shipments.length, 5);
-    eq(r.shipments[0], { name: "Marcus Delgado", tracking: "9300110000000000000005", carrier: "USPS", created: "2026-10-18",
+    eq(r.shipments[0], { name: "Marcus Delgado", tracking: "9300110000000000000005", carrier: "USPS", cost: 4.97, created: "2026-10-18",
       status: "Purchased", orderId: "", zip: "" });
+    // What a label cost travels with its match, and with a label whose tracking is on its order already.
+    const m = matchShipments([{ name: "Ann Lee", tracking: "9400100000000000000011", carrier: "USPS", cost: 5.1, created: "2026-10-18" },
+      { name: "Bo Day", tracking: "9400100000000000000012", carrier: "USPS", cost: 6.2, created: "2026-10-18" }],
+    [{ id: "C-1", name: "Ann Lee", date: "2026-10-17", tracking: "" }, { id: "C-2", name: "Bo Day", date: "2026-10-17", tracking: "9400100000000000000012" }]);
+    eq(m.matches.map((x) => [x.orderId, x.cost]), [["C-1", 5.1]]);
+    eq(m.already.map((x) => [x.orderId, x.cost]), [["C-2", 6.2]]);
+    eq(readShipments([["Recipient", "Tracking Number", "Cost"], ["Cy Fox", "9400100000000000000013", "$1,004.50"], ["Di Moss", "9400100000000000000014", ""]]).shipments.map((s) => s.cost), [1004.5, 0]);
     eq(r.shipments[2].name, "rafael ito brandt", "trailing comma trimmed");
     let bad = null;
     try { await readXlsx(new TextEncoder().encode("not a zip").buffer); } catch (e) { bad = e; }
@@ -614,7 +621,7 @@ export const tests = {
       C("H-1", "Hal Ng", "2026-10-16", { zip: "94110" }), C("H-2", "Hal Ng", "2026-10-16", { zip: "10001-2345" }),
     ]);
     eq(m.matches.map((x) => `${x.orderId} ${x.tracking}`).sort(), ["A-1 T1", "E-2 T6", "F-2 T7", "G-1 T8", "H-2 T9"]);
-    eq(m.already, [{ orderId: "C-1", tracking: "T4" }]);
+    eq(m.already, [{ orderId: "C-1", tracking: "T4", cost: 0 }]);
     eq(m.conflicts.map((x) => `${x.orderId} ${x.tracking}`), ["A-1 T2"]);
     eq(m.unmatched.map((x) => x.tracking).sort(), ["T3", "T5"]);
     ok(/2 orders/.test(m.unmatched.find((x) => x.tracking === "T3").why), "says why");

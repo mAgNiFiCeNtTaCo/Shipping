@@ -385,6 +385,14 @@ Click **History** at the top to see every order you made labels for or marked sh
   **Showing** menu picks an older two weeks (Monday to the Sunday after next, the same periods as the Archive folders
   for labels and slips) or **Every order**. Nothing is removed: the **search box always looks through every order, any date**, and **Labels made, not
   shipped** and **Not sent to TCGplayer yet** always list every date, so nothing unfinished hides in an older period.
+- **Money:** under the Showing menu, a box adds up the orders of that period: cards sold, the shipping buyers paid,
+  TCGplayer's fees, what is left after fees, then stamps, tracked labels and shipping supplies, and **Money made**
+  at the bottom. Sales and shipping paid come from TCGplayer's file. The fees are worked out from TCGplayer's rates
+  (10.75% commission, 2.5% + $0.30 an order for payment), and stamps and supplies are estimates. A tracked label
+  counts at $4.75 until you drop Pirate Ship's **Shipments** export on the page: then each package uses the price
+  you paid. **Fees and cost estimates** under the box changes any of these numbers. What you paid for the cards
+  isn't counted, and canceled orders are left out. Orders from before this was added don't have the shipping the
+  buyer paid, so they count it as $0 (the box says how many).
 - **A copy on this PC:** History is also saved in `Saved\History\ship-desk-history.json` after every change, plus one
   dated copy per day (last 30) in `Saved\History\Backups`. If the browser loses its History (cleared browsing data,
   another browser), History shows **"A saved copy of your History is on this PC"** with **Restore the saved copy**

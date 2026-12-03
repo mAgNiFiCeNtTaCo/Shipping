@@ -15,6 +15,7 @@ import { HISTORY_FILTERS, recordPrinted, recordShipped, applyShipped, historyCou
   historyPeriods, PERIOD_FILTERS } from "./history.js";
 import { orderListFromCsv, compareOrderList, listTime } from "./orderlist.js";
 import { buildProofPack } from "./proofpack.js";
+import { moneySummary, DEFAULT_MONEY, FEES_CHECKED } from "./money.js";
 
 // ---------- small helpers ----------
 
@@ -187,6 +188,7 @@ export const state = {
   design: { ...DEFAULT_DESIGN },
   output: { ...DEFAULT_OUTPUT },
   plan: { ...DEFAULT_PLAN_SETTINGS },
+  money: { ...DEFAULT_MONEY }, // the money summary's fee rates and cost estimates (History page)
   shipped: {},
   history: {},         // history.js records, by key
   historyFilter: "all",
@@ -214,6 +216,9 @@ function loadSettings() {
   if (!formatList.some((f) => f.id === state.output.format)) state.output.format = formatList[0] ? formatList[0].id : "";
   const savedPlan = load(KEYS.plan, {});
   state.plan = { ...DEFAULT_PLAN_SETTINGS, ...(savedPlan && typeof savedPlan === "object" ? savedPlan : {}) };
+  const savedMoney = load(KEYS.money, null);
+  state.money = { ...DEFAULT_MONEY };
+  for (const k of Object.keys(DEFAULT_MONEY)) if (savedMoney && typeof savedMoney[k] === "number" && savedMoney[k] >= 0) state.money[k] = savedMoney[k];
   if (!(savedPlan && savedPlan.settingsVersion >= 2)) {
     // Before version 2 envelopes had a toploader by default (rigid: the $0.49 non-machinable charge); the user moved
     // to flexible envelopes (2026-11-27). Packages still count toploaders; every other value is kept.
@@ -528,7 +533,17 @@ export function applyShipments(res, fileName = "the Pirate Ship file") {
     if (inBatch.has(x.orderId)) noteShipped(x.orderId);
     else { const r = own(state.history, x.orderId); if (r) applyShipped(r, entry); }
   }
-  if (m.matches.length) { saveShipped(); saveHistory(); }
+  // What each label cost goes on its order (also labels whose tracking was already there): the History page's money
+  // summary uses the real price instead of its estimate.
+  let priced = 0;
+  for (const x of [...m.matches, ...m.already]) {
+    const r = own(state.history, x.orderId);
+    if (!r || !(x.cost > 0) || r.labelCost === x.cost) continue;
+    r.labelCost = x.cost;
+    priced++;
+  }
+  if (m.matches.length) saveShipped();
+  if (m.matches.length || priced) saveHistory();
   const list = (items, text) => (items.length ? el("ul", { class: "plain" }, items.slice(0, 12).map((x) => el("li", {}, ...text(x))),
     items.length > 12 ? el("li", { text: `…and ${items.length - 12} more.` }) : null) : null);
   const lines = [
@@ -542,6 +557,7 @@ export function applyShipments(res, fileName = "the Pirate Ship file") {
     list(m.unmatched, (x) => [`${x.name || "No name"}: `, el("code", { text: x.tracking }), ` (${x.why})`]),
     m.older.length ? `${plural(m.older.length, "label is", "labels are")} older than any order Ship Desk knows (left out).` : null,
     res.voided ? `${plural(res.voided, "voided label")} left out.` : null,
+    priced ? `Noted what ${plural(priced, "label")} cost (History's money summary uses it).` : null,
   ];
   showMsg(box, m.conflicts.length || m.unmatched.length ? "warn" : m.matches.length ? "ok" : "info",
     m.matches.length ? `Added ${plural(m.matches.length, "tracking number")} from ${fileName}.` : `No new tracking numbers in ${fileName}.`, lines);
@@ -1577,6 +1593,7 @@ export function renderHistory() {
   $("#history-totals").textContent = `${plural(counts.all, "order")} · ${counts.printed} with labels made here · ${counts.shipped} shipped · ${counts.waiting} not shipped yet`
     + (state.historySavedAt && load(KEYS.historyCopy, "") === "on" ? ` · copy in Saved\\History (${state.historySavedAt})` : "");
   const period = renderHistoryPeriod();
+  renderMoney(period);
   const rows = historyList(state.history, { filter: state.historyFilter, search: state.historySearch, period });
   const body = $("#history-table tbody");
   body.replaceChildren(...(rows.length ? rows.map(historyRow)
@@ -1604,6 +1621,73 @@ function renderHistoryPeriod() {
   $("#history-period-note").textContent = searching ? "Searching every order, any date."
     : !limited ? "This list shows every date." : state.historyPeriod ? "Search finds every order, any date." : "";
   return state.historyPeriod;
+}
+
+/**
+ * Records made before History kept what the buyer paid for shipping get it from the TCGplayer rows of the files
+ * loaded lately (KEYS.rows, ROW_DAYS). Once per visit.
+ */
+let shippingPaidFilled = false;
+function fillShippingPaid() {
+  if (shippingPaidFilled) return;
+  shippingPaidFilled = true;
+  const rows = keptRows();
+  let filled = 0;
+  for (const r of Object.values(state.history)) {
+    if (!r || typeof r !== "object" || r.source !== "csv" || r.shippingPaid != null) continue;
+    const kept = own(rows, r.id);
+    const v = kept && kept.row ? parseFloat(String(kept.row["Shipping Fee Paid"] ?? "").replace(/[^0-9.]/g, "")) : NaN;
+    if (v >= 0) { r.shippingPaid = v; filled++; }
+  }
+  if (filled) saveHistory();
+}
+
+/**
+ * The money box on the History page: sales, TCGplayer's fees, shipping costs and what is left, for the orders of
+ * the period in the Showing menu (every TCGplayer order of that period, whatever the filter or search shows).
+ */
+export function renderMoney(period = state.historyPeriod) {
+  fillShippingPaid();
+  const records = historyList(state.history, { filter: "all", search: "", period });
+  const t = moneySummary(records, state.money, planSettings());
+  const box = $("#money");
+  box.hidden = !t.orders;
+  if (!t.orders) return t;
+  const sel = $("#history-period");
+  const name = sel.selectedOptions[0] ? sel.selectedOptions[0].textContent.replace(/\s*\(.*\)$/, "") : "";
+  $("#money-h").textContent = `Money: ${name.replace(/^Last/, "last").replace(/^Every order$/, "every order")}`;
+  const m = state.money;
+  const row = (label, amount, { sub = "", cls = "", minus = false } = {}) => el("tr", { class: cls },
+    el("th", { scope: "row" }, label, sub ? el("span", { class: "sub", text: sub }) : null),
+    el("td", { text: (minus && amount > 0 ? "\u2212" : amount < 0 ? "\u2212" : "") + money(Math.abs(amount)) }));
+  const estimated = t.labels - t.labelsKnown;
+  $("#money-table tbody").replaceChildren(
+    row("Cards sold", t.sold, { sub: `${plural(t.orders, "order")}, ${plural(t.cards, "card")}` }),
+    row("Shipping buyers paid", t.shippingPaid, { sub: t.shippingUnknown ? `not known for ${plural(t.shippingUnknown, "older order")} (counted as $0)` : "" }),
+    row("TCGplayer fees", t.fees, { minus: true, sub: `estimate: ${m.commissionPct}% commission + ${m.processingPct}% and ${money(m.processingFlat)} an order for payment` }),
+    row("After fees", t.afterFees, { cls: "sum" }),
+    row("Stamps", t.stamps, { minus: true, sub: `estimate, ${plural(t.envelopes, "envelope")}` }),
+    row("Tracked labels", t.labelCost, { minus: true, sub: !t.labels ? "none" : `${plural(t.labels, "package")}: ${t.labelsKnown ? `${t.labelsKnown} at Pirate Ship's price` : ""}${t.labelsKnown && estimated ? ", " : ""}${estimated ? `${estimated} estimated at ${money(m.labelCost)}` : ""}` }),
+    row("Shipping supplies", t.supplies, { minus: true, sub: `estimate: ${money(m.envelopeSupplies)} an envelope, ${money(m.packageSupplies)} a package` }),
+    row("Money made", t.made, { cls: "sum made" }));
+  const notes = [
+    "What you paid for the cards isn't counted: Ship Desk doesn't know it.",
+    estimated ? "Drop Pirate Ship's Shipments export on the page to use the real label prices." : "",
+    t.canceled ? `${plural(t.canceled, "canceled order")} left out.` : "",
+    t.other ? `${plural(t.other, "entry", "entries")} with no TCGplayer order left out.` : "",
+  ];
+  $("#money-note").textContent = notes.filter(Boolean).join(" ");
+  const f = $("#money-form");
+  for (const k of Object.keys(DEFAULT_MONEY)) {
+    const input = f.elements[k];
+    if (input && document.activeElement !== input) input.value = state.money[k];
+  }
+  $("#money-rates-note").textContent = `Fee rates are TCGplayer's for a Level 1-4 seller, checked ${FEES_CHECKED}; change them if yours differ. The payment fee is worked out without sales tax, so the real one is a little higher.`;
+  return t;
+}
+
+function saveMoney() {
+  save(KEYS.money, Object.fromEntries(Object.entries(state.money).filter(([k, v]) => v !== DEFAULT_MONEY[k])));
 }
 
 // A Shipped tick or tracking number changed on the History page. TCGplayer orders also update the
@@ -1667,6 +1751,16 @@ function bindHistory() {
   });
   $("#history-search").addEventListener("input", (e) => { state.historySearch = e.target.value; renderHistory(); });
   $("#history-period").addEventListener("change", (e) => { state.historyPeriod = e.target.value; renderHistory(); });
+  $("#money-form").addEventListener("change", (e) => {
+    const k = e.target.name, v = parseFloat(e.target.value);
+    if (!(k in DEFAULT_MONEY)) return;
+    if (!(v >= 0)) { e.target.value = state.money[k]; return; }
+    state.money[k] = v;
+    saveMoney();
+    renderMoney();
+  });
+  $("#money-form").addEventListener("submit", (e) => e.preventDefault());
+  $("#money-reset").addEventListener("click", () => { state.money = { ...DEFAULT_MONEY }; saveMoney(); renderMoney(); });
   const body = $("#history-table tbody");
   body.addEventListener("change", (e) => {
     const tr = e.target.closest("tr[data-key]");
@@ -2933,7 +3027,7 @@ export function init() {
 export const api = {
   state, init, loadCsvText, loadPastedText, setFilter, visibleOrders, printOrders, returnAddress, planSettings, useEnvelopeLabels,
   pdfOptions, buildPdf, downloadPdf, matchPasted, importFile, downloadImportFile, pirateFile, downloadPirateShip,
-  renderAll, handleFiles, loadSlipFile, openSlipPicker, loadSlipFromFolder, fillBarcodesFromFolder, checkHealth, archiveOldPhotos, trackingElsewhere, today, restoreBatch, clearBatch, applyShipments,
+  renderAll, handleFiles, loadSlipFile, openSlipPicker, loadSlipFromFolder, fillBarcodesFromFolder, checkHealth, archiveOldPhotos, renderMoney, trackingElsewhere, today, restoreBatch, clearBatch, applyShipments,
   renderHistory, historyFile, showView, loadHistoryBackups, restoreHistoryBackup, openSavedFolder, openSavedFile,
   phoneOrders, syncPhoneOrders, refreshPhotos, takePhoneLinks, setOrderNumber, openPhone, openPhotos, rotatePhoto,
   power, checkPower, turnOff, setAutostart, loadBackup, setBackup, setBackupPlace, backupNow,

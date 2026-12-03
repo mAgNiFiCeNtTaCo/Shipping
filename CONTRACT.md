@@ -150,7 +150,8 @@ TCGplayer thresholds (order value = "Value Of Products"):
 
 Pirate Ship's Shipments export -> tracking numbers (added 2026-10-25).
 - `readXlsx(arrayBuffer)` -> rows (first sheet, text cells, empty cells keep their column). Throws on a non-.xlsx.
-- `readShipments(rows)` -> `{ shipments: [{ name, tracking, carrier, created, status, orderId, zip }], voided, headers }`;
+- `readShipments(rows)` -> `{ shipments: [{ name, tracking, carrier, cost, created, status, orderId, zip }], voided, headers }`
+  (`cost` = the label's price in dollars, 0 when the file has none; `matchShipments` passes it on in `matches` and `already`);
   `shipmentsFromCsv(text)` -> the same or null; `isShipmentsHeader(headers)`.
 - `matchShipments(shipments, candidates)` -> `{ matches, already, conflicts, unmatched, older }`; candidates =
   `[{ id, name, zip, date, tracking, shipped }]`. Rules: Order ID column first; else same name (first + last name
@@ -254,7 +255,10 @@ One page, mobile-friendly, works offline (service worker caches the app + vendor
 `shipdesk.design`, `shipdesk.output`, `shipdesk.plan`, `shipdesk.shipped`, `shipdesk.batch` (the loaded file's
 text + ticks/filter/label order: `{ source, fileName, text, at, selected, filter, lastPrinted }`, re-read on start by
 app.js `restoreBatch`, forgotten after `BATCH_DAYS` = 14 or by `clearBatch`; slip pages are not kept). Added since:
-`shipdesk.history`, `shipdesk.historyCopy`, `shipdesk.welcome`, `shipdesk.updateSkip`, `shipdesk.rows` (store.js `KEYS`).
+`shipdesk.history`, `shipdesk.historyCopy`, `shipdesk.welcome`, `shipdesk.updateSkip`, `shipdesk.rows`, `shipdesk.money`
+(store.js `KEYS`). History records may carry `shippingPaid`, `postage` and `labelCost` (dollars) for money.js:
+`moneySummary(records, settings, planSettings)` -> `{ orders, cards, sold, shippingPaid, shippingUnknown, fees, afterFees,
+envelopes, stamps, labels, labelsKnown, labelCost, supplies, shippingCosts, made, canceled, other }`.
 `save` returns false when the browser couldn't keep the value, and tells `onSaveFail`'s handler.
 
 ## Done means

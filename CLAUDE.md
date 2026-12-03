@@ -148,6 +148,16 @@ explain in plain words and finish jobs end to end.
   join it there); History `#btn-photos-archive` (6 months). Backup: `backup.json` "photos" (default on;
   `/api/backup?photos=1|0`, `#backup-photos`), and `backup_skipped` never copies `Photos\Archive` (it was backed up
   where it was before).
+- Money summary (2026-12-03, the user's wish): `app/js/money.js` `moneySummary(records, settings, planSettings)` /
+  `orderMoney` / `shipsWithLabel` (cents inside, dollars out). History page `#money` (app.js `renderMoney(period)`,
+  called from `renderHistory`): the Showing period's TCGplayer orders (source csv, not canceled), whatever the filter
+  or search. Fees = `DEFAULT_MONEY` (10.75% of items + shipping, at most $75 a product, + 2.5% + $0.30; TCGplayer's
+  Level 1-4 rates checked `FEES_CHECKED`; sales tax isn't known, so the payment fee runs a little low). History
+  records keep `shippingPaid` and `postage` (history.js `base` / `upsert`, only when the order says: missing = not
+  known), and `labelCost` = Pirate Ship's "Cost" (pirate.js shipments carry `cost`; app.js `applyShipments` sets it
+  for matches and for labels already on their order). A label without a price = `labelCost` 4.75 (+ `signatureCost`
+  at $250+); supplies per envelope / package. `fillShippingPaid` takes older records' shipping paid from `KEYS.rows`.
+  Settings `#money-form` -> `KEYS.money` (changed values only). It does not know what the cards cost the seller.
 - History can't lose tracking in bulk (2026-11-28, the user's rule): no clear buttons. serve.py `save_history_copy`
   puts the saved copy aside as a named backup when a save takes shipped/tracking off `HISTORY_LOSS` (5) or more
   orders; `GET /api/history-backups` + `/api/history-backup?name=` (`HISTORY_BACKUP_OK`); History page **Bring back

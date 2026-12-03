@@ -65,6 +65,10 @@ function base(order, source) {
     items: Number(order.itemCount) || 0,
     tag: (order.plan && order.plan.tag) || "",
     orderDate: order.orderDate || "",
+    // For the History page's money summary (money.js): what the buyer paid for shipping (TCGplayer's file) and the
+    // stamps the plan worked out. Left off when the order doesn't say, so "not known" stays different from $0.
+    ...(order.shippingPaid != null && isFinite(Number(order.shippingPaid)) ? { shippingPaid: Number(order.shippingPaid) } : {}),
+    ...(order.plan && typeof order.plan.postage === "number" ? { postage: order.plan.postage } : {}),
     printedAt: "", lastPrintedAt: "", printCount: 0, format: "",
     shipped: false, tracking: "", carrier: "", shippedAt: "",
   };
@@ -78,7 +82,9 @@ function upsert(hist, order, source) {
   const cur = hist[key];
   hist[key] = cur ? { ...cur, name: fresh.name || cur.name, city: fresh.city || cur.city, state: fresh.state || cur.state,
     zip: fresh.zip || cur.zip, value: fresh.value || cur.value, items: fresh.items || cur.items, tag: fresh.tag || cur.tag,
-    orderDate: fresh.orderDate || cur.orderDate } : fresh;
+    orderDate: fresh.orderDate || cur.orderDate,
+    ...("shippingPaid" in fresh ? { shippingPaid: fresh.shippingPaid } : {}),
+    ...("postage" in fresh ? { postage: fresh.postage } : {}) } : fresh;
   // TCGplayer's tracked-slip USPS barcode (slips.js entry.imb): kept so a later "shipped" (a post office photo
   // after a reload, when the slip PDF is gone) can still fill in the tracking number.
   if (barcodeNumber(order.imb)) hist[key].barcode = barcodeNumber(order.imb);

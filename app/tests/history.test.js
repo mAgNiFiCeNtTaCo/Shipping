@@ -106,6 +106,42 @@ const tests = {
     eq(historyList(h, { filter: "notsent" }).map((r) => r.id).sort(), ["N-3", "N-5"], "N-5: the list said Ready to Ship after its import file");
     eq(historyCounts(h).notsent, 2);
   },
+  "money: sales, TCGplayer's fees, stamps, labels and what is left": async () => {
+    const { moneySummary, orderMoney, shipsWithLabel } = await import("../js/money.js");
+    const recs = [
+      { source: "csv", id: "M-1", value: 10, items: 2, shippingPaid: 1.31, tag: "envelope", postage: 0.82 },
+      { source: "csv", id: "M-2", value: 60, items: 1, shippingPaid: 0, tag: "tracking-required", tracking: "9400100000000000000001", labelCost: 4.5 },
+      { source: "csv", id: "M-3", value: 300, items: 1, tag: "signature" }, // shipping paid not known; label + signature estimated
+      { source: "csv", id: "M-4", value: 5, items: 1, shippingPaid: 1.31, tag: "envelope", tcg: { status: "canceled" } },
+      { source: "mailer", key: "mailer:X1", value: 0, tracking: "9400100000000000000002" },
+    ];
+    const t = moneySummary(recs);
+    eq([t.orders, t.cards, t.canceled, t.other, t.shippingUnknown], [3, 4, 1, 1, 1]);
+    eq([t.sold, t.shippingPaid, t.fees, t.afterFees], [370, 1.31, 50.1, 321.21]);
+    eq([t.envelopes, t.stamps, t.labels, t.labelsKnown, t.labelCost, t.supplies], [1, 0.82, 2, 1, 12.95, 0.9]);
+    eq([t.shippingCosts, t.made], [14.67, 306.54]);
+    // The person's own rates and estimates.
+    const mine = moneySummary(recs, { commissionPct: 0, processingPct: 0, processingFlat: 0, labelCost: 6, signatureCost: 0, envelopeSupplies: 0, packageSupplies: 0 });
+    eq([mine.fees, mine.labelCost, mine.supplies, mine.made], [0, 10.5, 0, 371.31 - 0.82 - 10.5]);
+    // Commission stops at $75 a product.
+    eq(orderMoney({ source: "csv", value: 2000, items: 1, shippingPaid: 0 }).fees, 7500 + 5000 + 30);
+    // An envelope with no kept postage gets the plan's stamps; TCGplayer's envelope barcode is not a bought label.
+    eq(orderMoney({ source: "csv", value: 10, items: 2, tag: "envelope" }).stamps, 82);
+    eq(shipsWithLabel({ tag: "tracking-recommended", tracking: "00123456789012345678" + "78701", barcode: "00123456789012345678" + "78701" }), false);
+    eq(shipsWithLabel({ tag: "envelope", tracking: "9400100000000000000003" }), true, "a carrier's number = a label");
+    eq(shipsWithLabel({ tag: "tracking-required" }), true);
+    eq(moneySummary([]).made, 0);
+  },
+  "History keeps what the buyer paid for shipping and the stamps, and never loses them to a barer order": async () => {
+    const h = {};
+    recordPrinted(h, [order("S-1", { shippingPaid: 1.31, plan: { tag: "envelope", postage: 0.82 } }), order("S-2")], { when: "2026-10-20 09:00" });
+    eq([h["S-1"].shippingPaid, h["S-1"].postage], [1.31, 0.82]);
+    ok(!("shippingPaid" in h["S-2"]) && !("postage" in h["S-2"]), "not known stays different from $0");
+    recordShipped(h, order("S-1"), { shipped: true }, { when: "2026-10-20 15:00" }); // (an order built from History has neither)
+    eq([h["S-1"].shippingPaid, h["S-1"].postage], [1.31, 0.82]);
+    recordPrinted(h, [order("S-1", { shippingPaid: 0, plan: { tag: "envelope", postage: 1.11 } })], { when: "2026-10-21 09:00" });
+    eq([h["S-1"].shippingPaid, h["S-1"].postage], [0, 1.11], "a corrected file updates them");
+  },
   "history CSV has a header row and one row per record": async () => {
     const h = {};
     recordPrinted(h, [order("D-1", { name: "O'Hara, Pat" })], { format: "thermal6x4", when: "2026-10-20 09:00" });
@@ -179,6 +215,51 @@ tests["app: Download PDF puts the printed orders in History; the header switch s
   ok(doc.querySelector("#history-totals").textContent.includes("5 not shipped yet"));
   doc.querySelector("#view-ship").click();
   await waitFor(() => visible(doc.querySelector("#main")), "back to the main page");
+};
+
+tests["app: the History page adds up the money; Pirate Ship's label prices and your own rates change it"] = async () => {
+  clearStore();
+  const { win, doc, app } = await openApp();
+  app.loadCsvText(await sampleText(), "sample.csv");
+  doc.querySelector("#btn-pdf").click();
+  const n = app.state.orders.length;
+  await waitFor(() => Object.keys(app.state.history).length === n, "every order in History");
+  doc.querySelector("#view-history").click();
+  await waitFor(() => visible(doc.querySelector("#history-view")), "History page");
+  const box = doc.querySelector("#money");
+  ok(visible(box), "the money box shows");
+  const rows = () => Object.fromEntries([...doc.querySelectorAll("#money-table tr")].map((tr) => [tr.querySelector("th").firstChild.textContent, tr.querySelector("td").textContent]));
+  const dollars = (s) => Number(s.replace(/[^0-9.]/g, "")) * (s.startsWith("\u2212") ? -1 : 1);
+  const sold = app.state.orders.reduce((a, o) => a + o.value, 0), paid = app.state.orders.reduce((a, o) => a + o.shippingPaid, 0);
+  let r = rows();
+  eq(Object.keys(r), ["Cards sold", "Shipping buyers paid", "TCGplayer fees", "After fees", "Stamps", "Tracked labels", "Shipping supplies", "Money made"]);
+  eq([dollars(r["Cards sold"]), dollars(r["Shipping buyers paid"])], [Math.round(sold * 100) / 100, Math.round(paid * 100) / 100]);
+  ok(dollars(r["TCGplayer fees"]) < 0 && dollars(r["Stamps"]) < 0 && dollars(r["Tracked labels"]) < 0, JSON.stringify(r));
+  const t = app.renderMoney();
+  eq(dollars(r["Money made"]), t.made);
+  eq(Math.round((t.sold + t.shippingPaid - t.fees - t.stamps - t.labelCost - t.supplies) * 100), Math.round(t.made * 100), "the lines add up");
+  ok(/estimated at \$4\.75/.test(box.textContent) && !/Pirate Ship's price/.test(doc.querySelector("#money-table").textContent), "labels are estimates so far");
+  ok(/older order/.test(box.textContent) === false, "the file said what every buyer paid");
+  // A Pirate Ship label with its price: the order's real cost replaces the estimate.
+  const tracked = app.state.orders.find((o) => o.plan.tracked);
+  app.applyShipments({ shipments: [{ name: tracked.name, tracking: "9400100000000000000021", carrier: "USPS", cost: 9.4, created: "", status: "", orderId: "", zip: "" }], voided: 0 });
+  eq(app.state.history[tracked.id].labelCost, 9.4);
+  const t2 = app.renderMoney();
+  eq([t2.labelsKnown, Math.round((t2.labelCost - t.labelCost) * 100)], [1, 940 - 475]);
+  ok(/1 at Pirate Ship's price/.test(doc.querySelector("#money-table").textContent));
+  // Own rates: no fees at all, kept for the next visit.
+  const input = doc.querySelector("#money-form").elements.commissionPct;
+  input.value = "0";
+  input.dispatchEvent(new win.Event("change", { bubbles: true }));
+  ok(dollars(rows()["TCGplayer fees"]) > dollars(r["TCGplayer fees"]), "lower fees");
+  eq(load(KEYS.money, null), { commissionPct: 0 }, "only the changed value is saved");
+  input.value = "-3";
+  input.dispatchEvent(new win.Event("change", { bubbles: true }));
+  eq(input.value, "0", "a bad value is put back");
+  doc.querySelector("#money-reset").click();
+  eq([app.state.money.commissionPct, load(KEYS.money, null)], [10.75, {}]);
+  eq(dollars(rows()["TCGplayer fees"]), dollars(r["TCGplayer fees"]));
+  clearStore();
 };
 
 tests["app: marking shipped in step 4 shows in History, and ticking in History updates step 4"] = async () => {
