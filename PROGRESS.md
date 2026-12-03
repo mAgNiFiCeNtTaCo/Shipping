@@ -7,7 +7,7 @@ stamps, and the TCGplayer import file that marks the batch shipped.
 ## Where it stands (2026-12-03)
 - Working and in daily use: real thermal labels printed and real phone photos/scans sent 2026-10-20; TCGplayer
   import confirmed 2026-10-25; real packing slip read correctly 2026-10-26. Every part has now met real data.
-- **Version 1.1.20** (built 2026-12-03, not published: the money summary with its percentages; 1.1.19, the summary without them, was built the same day and not published either). **1.1.18** (built and published 2026-11-28, latest on GitHub: no bulk clear of History, bring back an earlier History, plus 1.1.17's additions; 1.1.17 was built but never published). **1.1.16** (built and published 2026-11-28, latest on GitHub: health check, review round 3). 1.1.15 (published the same day: envelope tracking from the saved slips). 1.1.14 (published the same day: review fixes rounds 0-2 + own window / browser choice; 1.1.13 was built but never published); never publish 1.1.9. Windows installer for other people:
+- **Version 1.1.20** (built and published 2026-12-03, latest on GitHub: the money summary with its percentages; 1.1.19, the summary without them, was built the same day and never published). **1.1.18** (built and published 2026-11-28: no bulk clear of History, bring back an earlier History, plus 1.1.17's additions; 1.1.17 was built but never published). **1.1.16** (built and published 2026-11-28, latest on GitHub: health check, review round 3). 1.1.15 (published the same day: envelope tracking from the saved slips). 1.1.14 (published the same day: review fixes rounds 0-2 + own window / browser choice; 1.1.13 was built but never published); never publish 1.1.9. Windows installer for other people:
   `dist\ShipDesk-Setup-<version>.exe` (13 MB, own Python, per-user, no admin), every build kept in `dist\` (log
   `dist\builds.json`). Every /save-progress builds a new one when something changed (`tools/build_installer.py
   --if-changed --test`). MIT licence. Published: https://github.com/mAgNiFiCeNtTaCo/Shipping/releases (v1.0.0, v1.1.0, v1.1.1, v1.1.3, v1.1.4, v1.1.5, v1.1.6, v1.1.10, v1.1.11, v1.1.12, v1.1.14, v1.1.15, v1.1.16, v1.1.18 = latest; 1.1.2 and 1.1.7-1.1.9 skipped). A fresh install sets itself up
@@ -71,7 +71,8 @@ stamps, and the TCGplayer import file that marks the batch shipped.
   `keptPct`, each a percentage (one decimal) of what buyers paid (cards + shipping; 0 when nothing was paid).
   The fees row starts "N% of what buyers paid"; the Money made row says "fees and shipping took N% of what buyers
   paid, you kept N%". Tests: 256 pass (the two money tests check the numbers and the page text). Slop scan: no hits
-  in the changed files. sw `shipdesk-v58`. Installer **1.1.20** built and tested (setup + zip); not published.
+  in the changed files. sw `shipdesk-v58`. Installer **1.1.20** built and tested (setup + zip); published on GitHub
+  the same day when the user ran the release command (setup + zip, marked Latest).
   Resources: 1 processes, CPU 0% of a core, RAM 53 MB, ports 5091, disk 980 MB; whole PC: CPU 12% of 32 threads,
   RAM 25.4 of 64 GB used, GPU 31%.
 
