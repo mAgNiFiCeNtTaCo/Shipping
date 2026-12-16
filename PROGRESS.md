@@ -7,7 +7,7 @@ stamps, and the TCGplayer import file that marks the batch shipped.
 ## Where it stands (2026-12-15)
 - Working and in daily use: real thermal labels printed and real phone photos/scans sent 2026-10-20; TCGplayer
   import confirmed 2026-10-25; real packing slip read correctly 2026-10-26. Every part has now met real data.
-- **Version 1.1.21** (built 2026-12-15, not published yet: TCGplayer's new packing slip). **1.1.20** (built and published 2026-12-03: the money summary with its percentages; 1.1.19, the summary without them, was built the same day and never published). **1.1.18** (built and published 2026-11-28: no bulk clear of History, bring back an earlier History, plus 1.1.17's additions; 1.1.17 was built but never published). **1.1.16** (built and published 2026-11-28, latest on GitHub: health check, review round 3). 1.1.15 (published the same day: envelope tracking from the saved slips). 1.1.14 (published the same day: review fixes rounds 0-2 + own window / browser choice; 1.1.13 was built but never published); never publish 1.1.9. Windows installer for other people:
+- **Version 1.1.21** (built and published 2026-12-15, latest on GitHub: TCGplayer's new packing slip). **1.1.20** (built and published 2026-12-03: the money summary with its percentages; 1.1.19, the summary without them, was built the same day and never published). **1.1.18** (built and published 2026-11-28: no bulk clear of History, bring back an earlier History, plus 1.1.17's additions; 1.1.17 was built but never published). **1.1.16** (built and published 2026-11-28, latest on GitHub: health check, review round 3). 1.1.15 (published the same day: envelope tracking from the saved slips). 1.1.14 (published the same day: review fixes rounds 0-2 + own window / browser choice; 1.1.13 was built but never published); never publish 1.1.9. Windows installer for other people:
   `dist\ShipDesk-Setup-<version>.exe` (13 MB, own Python, per-user, no admin), every build kept in `dist\` (log
   `dist\builds.json`). Every /save-progress builds a new one when something changed (`tools/build_installer.py
   --if-changed --test`). MIT licence. Published: https://github.com/mAgNiFiCeNtTaCo/Shipping/releases (v1.0.0, v1.1.0, v1.1.1, v1.1.3, v1.1.4, v1.1.5, v1.1.6, v1.1.10, v1.1.11, v1.1.12, v1.1.14, v1.1.15, v1.1.16, v1.1.18 = latest; 1.1.2 and 1.1.7-1.1.9 skipped). A fresh install sets itself up
@@ -56,7 +56,7 @@ stamps, and the TCGplayer import file that marks the batch shipped.
   the items wrong on 72); 564 label pages printed and read back, all the same number.
 - Not checked: USPS's machines, and slips from before 2026-11-24 (none on this PC; the tests' copies of them pass).
 - Tests: 257 pass (233 in the browser + 24 server checks; 1 new: the 2026-12-15 slip with made-up names). Slop scan:
-  no hits in the changed files. sw `shipdesk-v60`. Installer **1.1.21** built and tested (setup + zip).
+  no hits in the changed files. sw `shipdesk-v60`. Installer **1.1.21** built, tested and published (setup + zip).
 - Open: make the labels of 2026-12-15 08:34 to 08:38 again (they have no barcode).
 - Resources: 1 processes, CPU 0% of a core, RAM 49 MB, ports 5091, disk 1144 MB; whole PC: CPU 19% of 32 threads, RAM
   30.9 of 64 GB used, GPU 33%.
