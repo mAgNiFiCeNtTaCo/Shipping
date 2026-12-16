@@ -26,7 +26,7 @@ export function pageLines(items) {
   return pageRows(items).map((r) => r.text);
 }
 
-/** The same lines with where each one starts: [{ text, x }] (x = left edge of its first piece). */
+/** The same lines with where each one starts: [{ text, x, y, h }] (x = left edge of its first piece, y = baseline, h = letter height). */
 export function pageRows(items) {
   const parts = items
     .filter((it) => it.str && it.str.trim())
@@ -49,7 +49,7 @@ export function pageRows(items) {
       out += p.s;
       end = p.x + p.w;
     }
-    return { text: out.replace(/\s+$/, ""), x: r.parts[0].x };
+    return { text: out.replace(/\s+$/, ""), x: r.parts[0].x, y: r.y, h: Math.max(...r.parts.map((p) => p.h)) };
   });
 }
 
@@ -106,32 +106,54 @@ const BARE_ITEM = new RegExp(`^(\\d{1,3})\\s+(${PRICE.source}(?:\\s+${PRICE.sour
 // Joins a wrapped description: "#CORI-" + "EN002" is one card number (a dash after a space separates words).
 const joinWrap = (a, b) => (/[A-Za-z0-9]-$/.test(a) ? a + b : `${a} ${b}`);
 
+// Two rows are lines of one description when the lower one is at most this many letter heights under the upper one
+// (the real slip: lines 1.15 apart, the next item 1.9 down). Rows without a position count as near.
+const LINE_GAP = 1.6;
+const near = (upper, lower) => !(upper.y > 0) || !(lower.y > 0) || upper.y - lower.y <= LINE_GAP * (lower.h || upper.h || 10);
+
 /**
  * The items on one page's rows: item lines, each with the lines under it that carry on its description (indented
- * past the quantity, no price, nothing like "Total": a long description wraps onto them). A quantity + price row with
- * no description takes the indented description lines just above it.
+ * past the quantity, no price, nothing like "Total": a long description wraps onto them). The newer slip centres the
+ * quantity and prices on the description: a 2-line description has its first line above the quantity row and its
+ * second below, a 3-line one a line above, one on the row and one below. So a quantity row takes the indented
+ * description lines just above it, and then as many lines below as it had above. A row with no lines above
+ * (the older slip: quantity on the first line) takes the lines that follow closely.
  */
 export function itemsFromRows(rows) {
   const items = [];
-  let open = null; // { item, x } while the next rows may carry on its description
+  let open = null; // { item, x, last, left } while the next rows may carry on its description
   let loose = []; // description-like rows not yet given to an item
   for (const r of rows) {
     const t = r.text.trim();
     const bare = BARE_ITEM.exec(t);
-    const above = bare ? loose.filter((l) => l.x > r.x + 4) : [];
-    const it = above.length
-      ? parseItem(`${bare[1]}  ${above.map((l) => l.text.trim()).reduce(joinWrap)}  ${bare[2]}`)
-      : parseItem(r.text);
+    const own = bare ? null : parseItem(r.text);
+    let above = [];
+    if (bare || own) {
+      // The indented lines right above this row, as far up as they follow each other closely.
+      let under = r;
+      for (let i = loose.length - 1; i >= 0 && loose[i].x > r.x + 4 && near(loose[i], under); i--) { above.unshift(loose[i]); under = loose[i]; }
+    }
+    let it = null;
+    if (bare) it = above.length ? parseItem(`${bare[1]}  ${above.map((l) => l.text.trim()).reduce(joinWrap)}  ${bare[2]}`) : null;
+    else if (own) {
+      it = own;
+      if (above.length) {
+        it.text = [...above.map((l) => l.text.trim()), it.text].reduce(joinWrap);
+        Object.assign(it, describeItem(it.text));
+      }
+    }
     if (it) {
       items.push(it);
-      open = { item: it, x: r.x };
+      open = { item: it, x: r.x, last: r, left: above.length || Infinity };
       loose = [];
       continue;
     }
     const described = t && !PRICE.test(t) && !NOT_ITEM.test(t) && /[A-Za-z]/.test(t);
-    if (open && described && r.x > open.x + 4) {
+    if (open && described && open.left > 0 && r.x > open.x + 4 && near(open.last, r)) {
       open.item.text = joinWrap(open.item.text, t);
       Object.assign(open.item, describeItem(open.item.text));
+      open.last = r;
+      open.left--;
       continue;
     }
     open = null;
@@ -162,16 +184,24 @@ function findOrder(text, ids) {
 // looked for in the page drawn at IMB_DPI.
 const IMB_DPI = 300;
 const IMB_TEXT = /(?:^|[^A-Z])([FADT]{65})(?![A-Z])/;
+// Since 2026-12-15 the slip prints the order's details (date, buyer, seller) in a column on the right, and the
+// seller's name lands on the barcode's line: each column of a row (pageRows puts two spaces between them) is
+// looked at by itself, so "FADT...  Seller Name" still reads.
+const columns = (text) => String(text || "").split(/\s{2,}/);
 
 /** The barcode written as text in the page's rows: { tracking, routing, bars, address: [lines] } or null. */
 export function imbFromRows(rows) {
   for (let i = 0; i < rows.length; i++) {
-    const m = IMB_TEXT.exec(String(rows[i].text || "").replace(/\s+/g, ""));
-    const imb = m && decodeImb(m[1]);
+    let m = null, imb = null;
+    for (const part of [...columns(rows[i].text), rows[i].text]) {
+      m = IMB_TEXT.exec(String(part || "").replace(/\s+/g, ""));
+      imb = m && decodeImb(m[1]);
+      if (imb) break;
+    }
     if (!imb) continue;
     const address = [];
     for (let j = i + 1; j < rows.length && address.length < 5; j++) {
-      const t = rows[j].text.trim();
+      const t = columns(rows[j].text.trim())[0];
       if (!t || /fold line/i.test(t) || Math.abs(rows[j].x - rows[i].x) > 20) break;
       address.push(t);
     }

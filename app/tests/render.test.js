@@ -2,7 +2,7 @@
 // Orders are built by hand here so this suite doesn't depend on the Data station's modules.
 import { ok, eq, near, throws } from "./runner.js";
 import { FORMATS, renderPdf, slipsInLabelOrderPdf } from "../js/render.js";
-import { readSlipPdf, attachSlips, slipPagesFor, parseItemLine, describeItem } from "../js/slips.js";
+import { readSlipPdf, attachSlips, slipPagesFor, parseItemLine, describeItem, pageRows } from "../js/slips.js";
 import { encodeImb, drawImb, findImb } from "../js/imb.js";
 
 const pdfjs = window.pdfjsLib;
@@ -591,6 +591,45 @@ Object.assign(tests, {
     eq(e.items.map((i) => [i.qty, i.name, i.detail, i.price]), [
       [1, "Skull Archfiend of Chaos", "Chaos Origins - #CORI-EN002 - Super Rare - Near Mint 1st Edition", 0.89],
       [2, "Pot of Greed", "LOB - Near Mint", 1.5]]);
+  },
+
+  "readSlipPdf: the slip of 2026-12-15 (order details in a column on the right, the seller's name on the barcode's line)": async () => {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ unit: "pt", format: "letter" });
+    const bars = encodeImb(IMB.tracking, "900121234");
+    doc.setFontSize(14); doc.text("T-2000", 400, 45);
+    doc.setFontSize(8); doc.text("Order Date", 524, 80); doc.text("Buyer", 548, 142); doc.text("Seller", 545, 171.6);
+    doc.setFontSize(10); doc.text("Dec 15, 2026", 517, 92); doc.text("Ash Example", 488, 153);
+    doc.text("Tidy Card Shop", 498, 187); // just above the barcode's baseline: the same row
+    doc.setFontSize(5); doc.text(bars, 72, 188); // small, so plain letters are as narrow as the slip's barcode font
+    doc.setFontSize(11); doc.text("Ash Example", 72, 206.3); doc.text("45 EXAMPLE ST APT 2", 72, 219); doc.text("LOS ANGELES, CA 90012-1234", 72, 231.6);
+    doc.setFontSize(7); doc.text("Fold Line", 292, 282);
+    doc.setFontSize(8); doc.text("QTY", 43, 302); doc.text("DESCRIPTION", 74, 302); doc.text("PRICE", 485, 302); doc.text("TOTAL", 550, 302);
+    doc.setFontSize(11);
+    doc.text("YuGiOh - Chaos Origins - Skull Archfiend of Chaos - #CORI-", 74, 325);
+    doc.text("1", 48, 332); doc.text("$0.89", 481, 332); doc.text("$0.89", 548, 332);
+    doc.text("EN002 - Super Rare - Near Mint 1st Edition", 74, 338);
+    // A second wrapped card right under the first: its first line must not be taken as the first card's third.
+    doc.text("YuGiOh - Chaos Origins - Archfiend's Staff of Despair - #CORI-EN060", 74, 359);
+    doc.text("2", 48, 365); doc.text("$1.25", 481, 365); doc.text("$2.50", 548, 365);
+    doc.text("- Secret Rare - Near Mint 1st Edition", 74, 372);
+    // Three lines: one above the quantity row, one on it, one below. Then a one-line card.
+    doc.text("YuGiOh - Legend of Blue Eyes White Dragon - Dark Magician, the", 74, 393);
+    doc.text("1", 48, 406); doc.text("Ultimate Wizard of Example (Alternate Art) - #LOB-EN005 - Ultra", 74, 406); doc.text("$4.00", 481, 406); doc.text("$4.00", 548, 406);
+    doc.text("Rare - Near Mint Unlimited", 74, 419);
+    doc.text("3", 48, 440); doc.text("Pot of Greed - LOB - Near Mint", 74, 440); doc.text("$1.50", 481, 440); doc.text("$4.50", 548, 440);
+    doc.setFont("helvetica", "bold"); doc.text("7", 48, 468); doc.text("Total", 74, 468); doc.text("$11.89", 548, 468); doc.setFont("helvetica", "normal");
+    doc.setFontSize(10); doc.text("Order Number: T-2000", 36, 755);
+    const rows = pageRows([{ str: bars, transform: [16, 0, 0, 16, 72, 604], width: 203 }, { str: "Tidy Card Shop", transform: [10, 0, 0, 10, 498, 607.3], width: 78 }]);
+    eq(rows.length, 1, "the seller's name shares the barcode's row");
+    const e = (await readSlipPdf(doc.output("arraybuffer"), ["T-2000"])).byOrder["T-2000"];
+    eq(e.imb && [e.imb.tracking, e.imb.routing, e.imb.bars], [IMB.tracking, "900121234", bars]);
+    eq(e.imb.address, ["Ash Example", "45 EXAMPLE ST APT 2", "LOS ANGELES, CA 90012-1234"]);
+    eq(e.items.map((i) => [i.qty, i.name, i.detail, i.price]), [
+      [1, "Skull Archfiend of Chaos", "Chaos Origins - #CORI-EN002 - Super Rare - Near Mint 1st Edition", 0.89],
+      [2, "Archfiend's Staff of Despair", "Chaos Origins - #CORI-EN060 - Secret Rare - Near Mint 1st Edition", 1.25],
+      [1, "Dark Magician, the Ultimate Wizard of Example (Alternate Art)", "Legend of Blue Eyes White Dragon - #LOB-EN005 - Ultra Rare - Near Mint Unlimited", 4],
+      [3, "Pot of Greed", "LOB - Near Mint", 1.5]]);
   },
 
   "readSlipPdf: a tracked-envelope slip's USPS barcode is read and goes on its order": async () => {

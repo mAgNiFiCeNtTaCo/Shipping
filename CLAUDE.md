@@ -44,7 +44,10 @@ explain in plain words and finish jobs end to end.
   (button `#btn-env-labels` under the slip message) picks `state.output.envelopeFormat` (last envelope format
   chosen) and turns slips off; `planSettings().slips` counts slip weight when slips print OR a slip PDF is loaded. The new slip also centres qty + prices between the two lines of a wrapped description: slips.js
   `itemsFromRows` gives a bare "qty price price" row the indented rows above it (`BARE_ITEM`, `joinWrap` joins
-  "#CORI-" + "EN002"). Still unknown: whether TCGplayer's protection counts with the barcode on our label.
+  "#CORI-" + "EN002"). Slip of 2026-12-15: order details (date, buyer, seller) moved to a column on the right, so the
+  seller's name shares the barcode's row and labels came out with no barcode: `imbFromRows` now reads each column of
+  a row by itself (`columns`). `pageRows` rows carry `y` and `h`; `itemsFromRows` gives a quantity row the close
+  lines above it and as many below (`LINE_GAP`), so two wrapped cards in a row are two items. Still unknown: whether TCGplayer's protection counts with the barcode on our label.
   Barcode = tracking (2026-11-26): History keeps `r.barcode` (history.js `barcodeNumber` = 20-digit code + routing ZIP,
   as TCGplayer shows it); shipped with no tracking (post office photo, Shipped ticks) fills it in (app.js `barcodeOf`,
   `recordBarcode` also takes a typed 20(+5/9/11)-digit number on an envelope-label order, `fillBarcodes` on slip load).

@@ -1,6 +1,6 @@
 # Ship Desk: test report
 
-Last full run: **2026-12-03, 256 passed, 0 failed** (`python tools/test.py`, headless Edge, about 50 seconds).
+Last full run: **2026-12-15, 257 passed, 0 failed** (`python tools/test.py`, headless Edge, about 50 seconds).
 The first report (2026-10-20, 113 tests, written by the QA station of the first build) is in git history.
 
 ## How to run
@@ -21,7 +21,7 @@ The first report (2026-10-20, 113 tests, written by the QA station of the first 
 |---|---|---|
 | harness | 2 | the runner itself |
 | data | 50 | reading TCGplayer files, the shipping plan and stamps, tracking numbers and the import file, pasted addresses, Pirate Ship's export, TCGplayer's order list, the USPS barcode (IMb) |
-| render | 80 | every print format (13), text that must fit its box, packing slips, order QR codes, envelope labels with the barcode |
+| render | 81 | every print format (13), text that must fit its box, packing slips, order QR codes, envelope labels with the barcode |
 | ui | 16 | the page: settings that stay, filters, the kept batch, the offline cache |
 | history | 31 | History records and the page, the two-week view, saving into the Saved folder, the slip list, the History copy, backup, update notice, health check, browser choice, envelope tracking from saved slips |
 | e2e | 18 | whole runs: file in, PDF out and read back, tracking in, import file out |

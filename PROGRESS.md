@@ -4,10 +4,10 @@ Ship Desk: a local browser app that does what tcgspeedshipper.com does (our own 
 "Export Shipping" CSV and get address labels, packing slips and envelopes as one PDF, a shipping plan with
 stamps, and the TCGplayer import file that marks the batch shipped.
 
-## Where it stands (2026-12-03)
+## Where it stands (2026-12-15)
 - Working and in daily use: real thermal labels printed and real phone photos/scans sent 2026-10-20; TCGplayer
   import confirmed 2026-10-25; real packing slip read correctly 2026-10-26. Every part has now met real data.
-- **Version 1.1.20** (built and published 2026-12-03, latest on GitHub: the money summary with its percentages; 1.1.19, the summary without them, was built the same day and never published). **1.1.18** (built and published 2026-11-28: no bulk clear of History, bring back an earlier History, plus 1.1.17's additions; 1.1.17 was built but never published). **1.1.16** (built and published 2026-11-28, latest on GitHub: health check, review round 3). 1.1.15 (published the same day: envelope tracking from the saved slips). 1.1.14 (published the same day: review fixes rounds 0-2 + own window / browser choice; 1.1.13 was built but never published); never publish 1.1.9. Windows installer for other people:
+- **Version 1.1.21** (built 2026-12-15, not published yet: TCGplayer's new packing slip). **1.1.20** (built and published 2026-12-03: the money summary with its percentages; 1.1.19, the summary without them, was built the same day and never published). **1.1.18** (built and published 2026-11-28: no bulk clear of History, bring back an earlier History, plus 1.1.17's additions; 1.1.17 was built but never published). **1.1.16** (built and published 2026-11-28, latest on GitHub: health check, review round 3). 1.1.15 (published the same day: envelope tracking from the saved slips). 1.1.14 (published the same day: review fixes rounds 0-2 + own window / browser choice; 1.1.13 was built but never published); never publish 1.1.9. Windows installer for other people:
   `dist\ShipDesk-Setup-<version>.exe` (13 MB, own Python, per-user, no admin), every build kept in `dist\` (log
   `dist\builds.json`). Every /save-progress builds a new one when something changed (`tools/build_installer.py
   --if-changed --test`). MIT licence. Published: https://github.com/mAgNiFiCeNtTaCo/Shipping/releases (v1.0.0, v1.1.0, v1.1.1, v1.1.3, v1.1.4, v1.1.5, v1.1.6, v1.1.10, v1.1.11, v1.1.12, v1.1.14, v1.1.15, v1.1.16, v1.1.18 = latest; 1.1.2 and 1.1.7-1.1.9 skipped). A fresh install sets itself up
@@ -40,6 +40,27 @@ stamps, and the TCGplayer import file that marks the batch shipped.
   on (tailnet only, https://<pc>.<tailnet>.ts.net:5091/phone.html).
 
 ## Log
+### 2026-12-15: TCGplayer's new packing slip (barcode missing on labels); 1.1.21
+- User: "the last label is not adding the tracking bar code?". Cause: the slip of 2026-12-15 prints the order details
+  (date, buyer, seller) in a column on the right; the seller's name sits 3.3 pt from the barcode's baseline, so
+  `pageRows` put both on one row and `imbFromRows` no longer saw 65 barcode letters by themselves.
+- Fix (slips.js): `columns` splits a row at its wide gaps, and each column is tried as a barcode; address lines take
+  only their first column.
+- Found while checking: on slips where card names wrap, `itemsFromRows` gave the next card's first line to the card
+  before it (cards missing or names cut short). Rows now carry `y` and `h`; a quantity row takes the close lines above
+  it and as many below (`LINE_GAP`). It affected the item list only, not barcodes or addresses.
+- User: "verify all old and new slips will work. Also verify the barcode will be read correctly". All 99 TCGplayer
+  slips in the Packing slips folder (2026-11-24 to 2026-12-15) through the reader on a throwaway page: barcode read
+  99/99 (the old reader missed only the new slip); number written back gives the same 65 bars 99/99; the barcode's ZIP
+  = the ZIP of the address under it 99/99; cards and dollars = the slip's own Total line 99/99 (the old reader had
+  the items wrong on 72); 564 label pages printed and read back, all the same number.
+- Not checked: USPS's machines, and slips from before 2026-11-24 (none on this PC; the tests' copies of them pass).
+- Tests: 257 pass (233 in the browser + 24 server checks; 1 new: the 2026-12-15 slip with made-up names). Slop scan:
+  no hits in the changed files. sw `shipdesk-v60`. Installer **1.1.21** built and tested (setup + zip).
+- Open: make the labels of 2026-12-15 08:34 to 08:38 again (they have no barcode).
+- Resources: 1 processes, CPU 0% of a core, RAM 49 MB, ports 5091, disk 1144 MB; whole PC: CPU 19% of 32 threads, RAM
+  30.9 of 64 GB used, GPU 33%.
+
 ### 2026-12-03: money summary on the History page; 1.1.19
 - User: "can we add a total money made? show all costs of sold cards, then show fees and then money made after
   fees. also include shipping fees, estimates is fine ... also include cost of shipping things that are over $50 as

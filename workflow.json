@@ -1203,6 +1203,28 @@
           ]
         }
       ]
+    },
+    {
+      "title": "TCGplayer's new packing slip; 1.1.21",
+      "date": "2026-12-15",
+      "summary": "Labels came out without the barcode after TCGplayer changed its slip; the reader was fixed, also for wrapped card names, and checked on all 99 saved slips (257 tests, 1.1.21 built).",
+      "stages": [
+        {
+          "name": "Solo",
+          "kind": "solo",
+          "sessions": [
+            {
+              "id": "e41cb2ca",
+              "role": "Builder",
+              "start": "2026-12-15T08:39",
+              "end": "2026-12-15T20:05",
+              "did": "Found the seller's name on the barcode's row, fixed the slip reader and the item reader, checked every saved slip and the printed barcode, built 1.1.21",
+              "outcome": "done",
+              "files": 6
+            }
+          ]
+        }
+      ]
     }
   ]
 }
