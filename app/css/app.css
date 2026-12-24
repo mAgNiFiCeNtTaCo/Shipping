@@ -506,6 +506,7 @@ table.orders { width: 100%; border-collapse: collapse; font-size: .93rem; }
 .history .c-printed .sub { margin-top: 2px; }
 .history .hship { display: grid; grid-template-columns: auto minmax(110px, 160px); align-items: center; gap: 4px 10px; }
 .history .hship a { grid-column: 1 / -1; justify-self: start; }
+.history .hship .sent, .history .hship .tcg-open { grid-column: 1 / -1; justify-self: start; max-width: 100%; white-space: normal; border-radius: 12px; }
 .history .trk-input { min-height: 34px; }
 .history .c-del { text-align: right; padding-right: 16px; }
 .history .c-del .link { font-size: .85rem; }

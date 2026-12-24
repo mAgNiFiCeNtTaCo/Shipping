@@ -5,7 +5,7 @@ Ship Desk: a local browser app that does what tcgspeedshipper.com does (our own 
 stamps, and the TCGplayer import file that marks the batch shipped.
 
 ## Where it stands (2026-12-23)
-- **1.1.25 built locally** (2026-12-23): several open windows no longer save over each other's History; it also holds the redesign, themes and delivery animation of 1.1.22 to 1.1.24. The latest published version remains 1.1.21.
+- **1.1.26 built locally** (2026-12-23): several open windows no longer save over each other's History; it also holds the redesign, themes and delivery animation of 1.1.22 to 1.1.24. The latest published version remains 1.1.21.
 - Working and in daily use: real thermal labels printed and real phone photos/scans sent 2026-10-20; TCGplayer
   import confirmed 2026-10-25; real packing slip read correctly 2026-10-26. Every part has now met real data.
 - **Version 1.1.21** (built and published 2026-12-15, latest on GitHub: TCGplayer's new packing slip). **1.1.20** (built and published 2026-12-03: the money summary with its percentages; 1.1.19, the summary without them, was built the same day and never published). **1.1.18** (built and published 2026-11-28: no bulk clear of History, bring back an earlier History, plus 1.1.17's additions; 1.1.17 was built but never published). **1.1.16** (built and published 2026-11-28, latest on GitHub: health check, review round 3). 1.1.15 (published the same day: envelope tracking from the saved slips). 1.1.14 (published the same day: review fixes rounds 0-2 + own window / browser choice; 1.1.13 was built but never published); never publish 1.1.9. Windows installer for other people:
@@ -62,6 +62,10 @@ stamps, and the TCGplayer import file that marks the batch shipped.
   showed up on the tracking page two days after mailing. Nothing to fix.
 - This save also commits Codex's work of 2026-12-16 (redesign, themes and icons, delivery animation, 1.1.22 to
   1.1.24), which was sitting uncommitted. 264 checks (240 browser, 24 server) passed; installer and zip 1.1.25 built and tested. Not published.
+- Later the same day, 1.1.26: History's "Sent to TCGplayer" chip ran under the next column on a narrow
+  shipping column (user's screenshot). `.history .hship .sent, .tcg-open` now span the cell and wrap
+  (app.css). Offline cache v66. 264 checks passed; installer and zip 1.1.26 built and tested, not published.
+  Not looked at on screen by Claude: the user checks it.
 - Open: a phone on Tailscale that drops off shows "PC offline" (2026-12-16: the iPhone had left the tailnet).
 - Resources 2026-12-23 19:43: Shipping 1 process, CPU 0%, RAM 42 MB, port 5091, disk 1244 MB; whole PC CPU 9% of 32 threads, RAM 32 of 64 GB, GPU 19%.
 

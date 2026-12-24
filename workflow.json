@@ -1249,7 +1249,7 @@
       ]
     },
     {
-      "title": "A window left open saved old History over three orders; 1.1.25",
+      "title": "A window left open saved old History over three orders; 1.1.25, 1.1.26",
       "date": "2026-12-23",
       "summary": "Three labelled orders vanished from History because a week-old window saved its older list; saves now take other windows' changes first, the server keeps a backup when an order leaves, and the orders were brought back.",
       "stages": [
@@ -1261,10 +1261,10 @@
               "id": "e41cb2ca",
               "role": "Builder",
               "start": "2026-12-16T10:00",
-              "end": "2026-12-23T17:00",
-              "did": "Found the stale window, made History saves merge across windows, added a server backup and a test, switched the shortcut to its own window, checked one envelope's barcode against its slip, built 1.1.25",
+              "end": "2026-12-23T21:00",
+              "did": "Found the stale window, made History saves merge across windows, added a server backup and a test, switched the shortcut to its own window, checked one envelope's barcode against its slip, built 1.1.25; then kept History's sent chip inside its column, built 1.1.26",
               "outcome": "done",
-              "files": 5
+              "files": 6
             }
           ]
         }
