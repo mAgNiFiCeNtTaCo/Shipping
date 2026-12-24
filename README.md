@@ -78,10 +78,16 @@ Setup asks:
   for you: see "Phone photos").
 
 Then open **Ship Desk** from the Start menu (or the desktop icon). Ship Desk starts in the background (no window
-stays open) and your browser opens it (http://127.0.0.1:5091/). The first time, a **Welcome** checklist at the top
-walks you through the setup: your return address, what you print on, a try with the sample orders, and the extras
-(phone photos, backup, start with Windows, update notice). Each gets a tick when it's done; **Hide this checklist**
-puts it away and **Setup checklist** at the top brings it back. The Start menu also has **Turn off Ship Desk**,
+stays open) and your browser opens it (http://127.0.0.1:5091/). Open **Setup checklist** under **Ship orders**
+to fill in your return address, choose your printer paper and try the sample orders. It also lists optional
+settings for phone photos, backups, startup and updates. The counter shows how many you’ve set up.
+Open **Themes** (the color wheel at the top) to pick Ocean, Jade, Violet, Sunset, Berry or Slate.
+Choose **Light**, **Dark** or **System** to follow your device. The moon or sun button switches modes quickly.
+On the phone photo page, tap the color wheel to pick a separate color. It follows the phone's light or dark mode.
+Each browser remembers its choices. Themes leave your printed labels and packing slips unchanged.
+Use the pause button in the top right of the delivery scene to stop the van. Ship Desk remembers that choice.
+If your device requests reduced motion, the scene stays still automatically.
+The Start menu also has **Turn off Ship Desk**,
 **Ship Desk files** (the folder with everything it made) and this guide. Windows may warn that the installer is from
 an unknown publisher (it isn't signed): click **More info → Run anyway** if you trust where you got it.
 To remove it: **Settings → Apps → Installed apps → Ship Desk → Uninstall**; it asks whether to delete the files it
@@ -106,7 +112,7 @@ files folder; a problem that stops it from starting also pops up. No internet ne
 1. **Get your orders file from TCGplayer.** In the Seller Portal go to **Orders**, tick the orders you want to ship,
    and click **Export Shipping**. That saves a `.csv` file. (The **Packing Slip** button makes a PDF, which is a
    different thing, see "Your own packing slips" below.)
-2. **Drop the CSV onto Ship Desk** (anywhere on the page), or click the drop box to pick it. Your orders appear in a
+2. **Drop the CSV onto Ship Desk** anywhere on the page, or click **Browse files**. Your orders appear in a
    table with a coloured tag for each one:
    - **Envelope OK**: under $20, a stamped envelope is fine.
    - **Tracked envelope (free)**: under $49.99 and fits a letter, when TCGplayer's tracked envelopes are switched
@@ -117,7 +123,8 @@ files folder; a problem that stops it from starting also pops up. No internet ne
 
    Each order also shows its estimated packed weight and, for envelopes, how many Forever stamps it needs.
    Untick any order you don't want to print. The filter buttons show just envelopes, just tracked orders, or
-   orders not yet marked shipped.
+   orders not yet marked shipped. **Print** in the four-step bar shows how many checked orders in the current
+   filter will print. Click it to jump straight to the print options.
 
    The orders stay on the page when you reload it, close the browser or restart the PC, so you can make the
    TCGplayer import file later (after the phone has marked them shipped) without dropping the CSV again. They go
@@ -281,17 +288,17 @@ TCGplayer's way is a window envelope with the slip showing through the window. S
 
 ## Turning Ship Desk off and on
 
-The top of the page shows **Ship Desk on** with a **Turn off** button. Turn off asks first, then stops Ship Desk and
-it stops running in the background. The page stays open (it works from its offline copy) and shows **Ship Desk is off** with
-**Turn on**: click it and Ship Desk starts again. The first time, the browser asks whether this site may open
+Click **Ship Desk on** at the top right and choose **Turn off**. After you confirm, Ship Desk stops running in
+the background. The page stays open using its offline copy. Open **Ship Desk is off** and choose **Turn on**
+to start it again. The first time, the browser asks whether this site may open
 "Ship Desk": tick "Always allow" and click Open. If Ship Desk stops some other way (Turn off Ship Desk in
 the Start menu, Stop Ship Desk.bat, a restart of the PC), the page notices within a few seconds.
 
-- **Start with Windows** (the tick box next to the switch): Ship Desk starts in the background when you log in to
+- Tick **Start with Windows** in the **Ship Desk on** menu to start Ship Desk in the background when you log in to
   Windows, without opening the browser. It's in Windows' own startup list, so **Task Manager → Startup apps**
   shows it as "Ship Desk" (and can switch it off too).
 - While it's off, files save to your Downloads folder and the phone's photos wait on the phone.
-- **Its own window, or a browser tab:** on the **History** page, **Open Ship Desk in** picks the browser the Ship Desk
+- In **History → Settings and backup**, **Open Ship Desk in** picks the browser the Ship Desk
   icon uses (Windows' default, or any browser on this PC), and **in its own window** opens it like a program of its
   own, without tabs or an address bar. Edge, Chrome, Brave and Vivaldi can do that; Opera, Opera GX and Firefox
   can't, so they open a tab. **Open it that way now** tries it. The installer asks the same question, and the Start
@@ -343,7 +350,7 @@ other downloads still go to Downloads as before.
 
 ### Backup to Dropbox (or OneDrive)
 
-On the **History** page, tick **Back up the Saved folder every hour to** and pick **Dropbox** or **OneDrive**. Ship Desk
+Open **History → Settings and backup**, tick **Back up the Saved folder every hour to** and pick **Dropbox** or **OneDrive**. Ship Desk
 then copies everything new or changed in `Saved` to `Dropbox\Ship Desk backup` (or `OneDrive\Ship Desk backup`) right
 away, a minute after each start, and every hour while it runs. Dropbox / OneDrive puts that copy in your account
 online, so it survives a broken drive (it does hold buyers' names, addresses and photos). The line next to it shows the
@@ -357,6 +364,8 @@ then on; the old place keeps what it has until you delete it.
 ## History
 
 Click **History** at the top to see every order you made labels for or marked shipped, newest first.
+Open **Settings and backup** for updates, browser choice, health checks, photo storage and backups.
+The sliders button next to **Phone photos** takes you there from either page.
 
 - An order is added when you click **Download PDF**, and updated when you mark it shipped (tracking number
   or the Shipped tick). Orders you mark shipped without printing here are added too.
@@ -385,7 +394,7 @@ Click **History** at the top to see every order you made labels for or marked sh
   **Showing** menu picks an older two weeks (Monday to the Sunday after next, the same periods as the Archive folders
   for labels and slips) or **Every order**. Nothing is removed: the **search box always looks through every order, any date**, and **Labels made, not
   shipped** and **Not sent to TCGplayer yet** always list every date, so nothing unfinished hides in an older period.
-- **Money:** under the Showing menu, a box adds up the orders of that period: cards sold, the shipping buyers paid,
+- Click **Money** under the Showing menu to see the breakdown for that period. It lists cards sold, the shipping buyers paid,
   TCGplayer's fees, what is left after fees, then stamps, tracked labels and shipping supplies, and **Money made**
   at the bottom. The fees line says what percentage of the buyers' money went to TCGplayer, and the bottom line
   says what percentage fees and shipping took together and how much you kept. Sales and shipping paid come from TCGplayer's file. The fees are worked out from TCGplayer's rates

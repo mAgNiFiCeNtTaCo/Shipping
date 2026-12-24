@@ -197,6 +197,9 @@ export const tests = {
     let { frame, win, doc, app } = await openApp();
     const card = doc.querySelector("#welcome");
     ok(!card.hidden && doc.querySelector("#btn-setup").hidden, "shown at first");
+    ok(!card.open, "file import is in reach on first use");
+    card.querySelector("summary").click();
+    ok(card.open && /\d\/7/.test(doc.querySelector("#setup-count").textContent), "expand the checklist and see progress");
     const item = (id) => doc.querySelector(`#welcome-list button[data-welcome="${id}"]`).closest("li");
     eq(doc.querySelectorAll("#welcome-list li").length, 7);
     ok(!item("address").classList.contains("done"), "address not done yet");
@@ -217,7 +220,7 @@ export const tests = {
     ({ win, doc, app } = await reload(frame));
     ok(doc.querySelector("#welcome").hidden, "stays hidden after a reload");
     doc.querySelector("#btn-setup").click();
-    ok(!doc.querySelector("#welcome").hidden, "the link brings it back");
+    ok(doc.querySelector("#welcome").open && !doc.querySelector("#welcome").hidden, "the link brings it back");
     await tail({ reset: true });
     clearStore();
   },
@@ -326,6 +329,109 @@ export const tests = {
     clearStore();
   },
 
+  "app: trying the sample asks before replacing the batch": async () => {
+    clearStore();
+    const { win, doc, app } = await openApp();
+    app.loadCsvText(await sampleText(), "batch.csv");
+    bodyRows(doc)[0].querySelector("input").click();
+    let asked = false;
+    win.confirm = () => { asked = true; return false; };
+    doc.querySelector("#btn-sample").click();
+    await waitFor(() => asked, "replacement prompt");
+    eq(app.state.fileName, "batch.csv");
+    eq(app.printOrders().length, 9);
+    clearStore();
+  },
+
+  "app: all six palettes fit on a phone, persist independently of mode and leave print design alone": async () => {
+    clearStore();
+    const { frame, win, doc, app } = await openApp(390);
+    const design = JSON.stringify(app.state.design);
+    doc.querySelector("#appearance summary").click();
+    const panel = doc.querySelector(".theme-panel").getBoundingClientRect();
+    ok(panel.width > 0 && panel.left >= 0 && panel.right <= doc.documentElement.clientWidth);
+    const accents = new Set();
+    for (const input of doc.querySelectorAll('input[name="palette"]')) {
+      input.click();
+      eq(doc.documentElement.dataset.palette, input.value);
+      accents.add(win.getComputedStyle(doc.documentElement).getPropertyValue("--accent"));
+    }
+    eq(accents.size, 6);
+    doc.querySelector('[value="jade"]').click();
+    doc.querySelector('[name="mode"][value="dark"]').click();
+    eq(JSON.stringify(app.state.design), design);
+    const again = await reload(frame);
+    eq(again.doc.documentElement.dataset.palette, "jade");
+    eq(again.doc.documentElement.dataset.theme, "dark");
+    again.doc.querySelector("#appearance summary").click();
+    again.doc.querySelector('[name="mode"][value="system"]').click();
+    eq(again.doc.documentElement.dataset.theme, again.win.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    eq(again.doc.documentElement.dataset.palette, "jade");
+    clearStore();
+  },
+
+  "app: delivery animation respects reduced motion and stays paused across colors and reloads": async () => {
+    clearStore();
+    const { frame, win, doc } = await openApp();
+    const reduced = win.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const button = doc.querySelector("#scene-motion");
+    eq(button.hidden, reduced);
+    const scene = (page) => page.querySelector(".landscape").style.backgroundImage;
+    eq(scene(doc).includes("-still"), reduced);
+    if (!reduced) button.click();
+    doc.querySelector("#appearance summary").click();
+    doc.querySelector('[name="palette"][value="sunset"]').click();
+    ok(scene(doc).includes("delivery.svg#sunset-still"));
+    const again = (await reload(frame)).doc;
+    ok(scene(again).includes("delivery.svg#sunset-still"));
+    if (!reduced) {
+      again.querySelector("#scene-motion").click();
+      ok(!scene(again).includes("-still"));
+    }
+    clearStore();
+  },
+
+  "app: theme survives a reload and settings open from the header": async () => {
+    clearStore();
+    const { frame, doc } = await openApp();
+    const first = doc.documentElement.dataset.theme;
+    doc.querySelector("#theme").click();
+    const next = first === "dark" ? "light" : "dark";
+    eq(doc.documentElement.dataset.theme, next);
+    const again = (await reload(frame)).doc;
+    eq(again.documentElement.dataset.theme, next);
+    again.querySelector("#btn-settings").click();
+    await waitFor(() => again.querySelector("#settings-panel").open && !again.querySelector("#history-view").hidden, "settings");
+    again.querySelector("#view-ship").click();
+    ok(!again.querySelector("#main").hidden);
+    again.querySelector("#power summary").click();
+    ok(again.querySelector("#power").open);
+    again.querySelector("#tab-paste").click();
+    ok(!again.querySelector("#power").open);
+    clearStore();
+  },
+
+  "app: the sticky print count follows the selection in a long batch": async () => {
+    clearStore();
+    const { doc, app } = await openApp();
+    const sample = await sampleText();
+    const rows = sample.trim().split("\n").slice(1).join("\n");
+    app.loadCsvText(sample.trim() + "\n" + Array.from({ length: 12 }, (_, i) => rows.replaceAll("SAMPLE-", "TEST" + i + "-")).join("\n"), "batch.csv");
+    ok(app.state.orders.length > 100);
+    const check = () => eq(doc.querySelector("#step-count").textContent, " (" + app.printOrders().length + ")");
+    check();
+    bodyRows(doc)[0].querySelector("input").click();
+    check();
+    app.setFilter("tracked");
+    check();
+    doc.querySelector("#check-all").click();
+    check();
+    ok(doc.querySelector("#print-selected").hidden);
+    doc.querySelector("#step3").scrollIntoView();
+    await waitFor(() => doc.querySelector('.steps [aria-current="step"]')?.hash === "#step3", "print section highlighted");
+    clearStore();
+  },
+
   "app: no sideways scrolling at phone width": async () => {
     clearStore();
     const { doc, app } = await openApp(500);
@@ -341,9 +447,12 @@ export const tests = {
     const html = await (await fetch("../index.html")).text();
     const app = await (await fetch("../js/app.js")).text();
     const used = new Set();
+    const manifest = await (await fetch("../manifest.webmanifest")).json();
+    for (const icon of manifest.icons) used.add(icon.src);
     for (const m of html.matchAll(/(?:src|href)="([^"#:]+)"/g)) used.add(m[1]);
     for (const m of app.matchAll(/from "\.\/([\w.-]+\.js)"/g)) used.add("js/" + m[1]);
     used.add("vendor/pdf.worker.min.js");
+    used.add("delivery.svg");
     used.add("samples/tcgplayer-sample.csv");
     for (const u of used) ok(sw.includes(`"${u}"`), "sw.js caches " + u);
     ok(/const VERSION = "/.test(sw), "version constant");

@@ -1,6 +1,9 @@
 # Ship Desk: test report
 
-Last full run: **2026-12-15, 257 passed, 0 failed** (`python tools/test.py`, headless Edge, about 50 seconds).
+On 2026-12-16 **263 checks passed, 0 failed** in headless Edge and on the test server.
+The upgrade from 1.1.23 to 1.1.24 and the portable ZIP also passed their separate tests.
+Separate Edge frame comparisons verified movement, pause, resume and reduced motion.
+Windows loaded all nine desktop icon sizes. The mobile PNGs and desktop icon matched the portable ZIP.
 The first report (2026-10-20, 113 tests, written by the QA station of the first build) is in git history.
 
 ## How to run
@@ -21,11 +24,11 @@ The first report (2026-10-20, 113 tests, written by the QA station of the first 
 |---|---|---|
 | harness | 2 | the runner itself |
 | data | 50 | reading TCGplayer files, the shipping plan and stamps, tracking numbers and the import file, pasted addresses, Pirate Ship's export, TCGplayer's order list, the USPS barcode (IMb) |
-| render | 81 | every print format (13), text that must fit its box, packing slips, order QR codes, envelope labels with the barcode |
-| ui | 16 | the page: settings that stay, filters, the kept batch, the offline cache |
+| render | 80 | every print format (13), text that must fit its box, packing slips, order QR codes, envelope labels with the barcode |
+| ui | 21 | delivery animation preference, six colors, light/dark modes, separate print settings, power and settings menus, sample replacement prompt, print selection on a long batch, filters, the kept batch and the offline cache |
 | history | 31 | History records and the page, the two-week view, saving into the Saved folder, the slip list, the History copy, backup, update notice, health check, browser choice, envelope tracking from saved slips |
 | e2e | 18 | whole runs: file in, PDF out and read back, tracking in, import file out |
-| phone | 36 | the phone page and its server side: pairing, the offline queue, scanning (QR and tracking barcodes on made-up camera pictures), the post office flow, undo, photos on the PC, proof pack |
+| phone | 37 | saved color, pairing, the offline queue, scanning (QR and tracking barcodes on made-up camera pictures), the post office flow, undo, photos on the PC, proof pack |
 | server | 24 | signature check for the Tailscale download, uploads that are cut off, damaged list files, the Archive folders, the offline-cache version |
 
 ## Not covered by tests

@@ -17,6 +17,7 @@ const FILTERS = [{ id: "todo", label: "To do" }, { id: "open", label: "Not shipp
 // for again). An older label that never got shipped isn't nagged about.
 const TODO_DAYS = 14;
 const LS = {
+  palette: "shipdesk.phone.palette",
   code: "shipdesk.phone.code", orders: "shipdesk.phone.orders", kind: "shipdesk.phone.kind",
   pick: "shipdesk.phone.pick", recent: "shipdesk.phone.recent", filter: "shipdesk.phone.filter",
 };
@@ -287,16 +288,20 @@ export async function pump() {
         state.link = "ok";
       } else if (r.ok) {
         await queueDel(item.qid);
-        await dropPic(item.id);
         if (undone.has(item.id)) { // taken back while it was on its way: off the PC again
+          await dropPic(item.id);
           call("api/phone/photo-delete?id=" + encodeURIComponent(item.id), { method: "POST" }).catch(() => {});
           continue;
         }
+        // Count the saved photo before picture cleanup yields. A second shot can
+        // reload the queue and reopen the camera while that cleanup is running.
+        state.queue = state.queue.filter((q) => q.qid !== item.qid);
         const counts = state.photos[item.order] || (state.photos[item.order] = { contents: 0, packed: 0, postoffice: 0, total: 0 });
         counts[item.kind] = (counts[item.kind] || 0) + 1;
         counts.total = (counts.total || 0) + 1;
         state.lastUpload = Date.now();
         state.link = "ok";
+        await dropPic(item.id);
       } else if (r.status === 400) {
         // The PC refused this one photo (not a picture it can save): keep it, say why, carry on with the rest, and
         // try it again later (less and less often: it is up to 30 MB each time).
@@ -1479,6 +1484,18 @@ function build() {
 }
 
 function bind() {
+  const picker = $("#phone-palette");
+  const saved = lsGet(LS.palette, "ocean");
+  if ([...picker.options].some((o) => o.value === saved)) picker.value = saved;
+  function applyPalette() {
+    document.documentElement.dataset.palette = picker.value;
+    $('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
+  }
+  picker.addEventListener("change", () => {
+    lsSet(LS.palette, picker.value);
+    applyPalette();
+  });
+  applyPalette();
   $("#cam-kinds").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-kind]");
     if (!b) return;

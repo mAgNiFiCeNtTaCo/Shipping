@@ -2,7 +2,7 @@
 // and tracking panels to the Data modules (csv / plan / tracking / paste) and the PDF modules
 // (render / slips). See CONTRACT.md "app.js / store.js / UI".
 
-import { load, save, remove, KEYS, onSaveFail } from "./store.js";
+import { load, loadStored, save, remove, KEYS, onSaveFail } from "./store.js";
 import { parseOrders, splitName } from "./csv.js";
 import { planOrder, DEFAULT_PLAN_SETTINGS, FILTERS, filterOrders, summarize, TAG_LABELS, isEnvelopeTag, RATES_EFFECTIVE } from "./plan.js";
 import { detectCarrier, matchTracking, importFileCsv, pirateShipCsv, TCG_HEADERS } from "./tracking.js";
@@ -230,6 +230,8 @@ function loadSettings() {
   state.shipped = shipped && typeof shipped === "object" ? shipped : {};
   const history = load(KEYS.history, {});
   state.history = history && typeof history === "object" && !Array.isArray(history) ? history : {};
+  noteStore(KEYS.shipped, state.shipped);
+  noteStore(KEYS.history, state.history);
 }
 
 /**
@@ -438,7 +440,9 @@ async function loadSample(jump = true) {
   try {
     const r = await fetch("samples/tcgplayer-sample.csv");
     if (!r.ok) throw new Error("status " + r.status);
-    loadCsvText(await r.text(), "the sample file");
+    const text = await r.text();
+    if (state.orders.length && !window.confirm("Replace your loaded orders with 10 sample orders? Your current print selection and packing slips will be cleared. History and shipped marks stay.")) return;
+    loadCsvText(text, "the sample file");
     setWelcome({ sample: true });
     if (jump) jumpTo("#step2");
   } catch {
@@ -813,8 +817,55 @@ function downloadSlipsOnly() {
 
 // ---------- tracking / shipped ----------
 
-function saveShipped() { save(KEYS.shipped, state.shipped); }
-function saveHistory() { save(KEYS.history, state.history); scheduleHistoryCopy(); }
+// ---------- Several Ship Desk windows ----------
+// Each window keeps History and the shipped list in memory and used to write its whole copy back: a window left
+// open for days then wiped out the orders made in another one (2026-12-23: three orders gone from History after
+// labels were made in an older window). Now a window takes what other windows saved, right when they save (the
+// browser's "storage" event) and again just before it writes. seenStore = each record as this window last read or
+// wrote it, so what changed elsewhere (added, changed, removed) can be told from what changed here.
+const seenStore = {};
+function noteStore(key, obj) {
+  seenStore[key] = Object.fromEntries(Object.entries(obj || {}).map(([k, v]) => [k, JSON.stringify(v)]));
+}
+/** Bring another window's saved changes for `key` into `mine`. join(mine, theirs) settles a record both changed. */
+function takeOtherWindows(key, mine, join) {
+  const theirs = loadStored(key, null);
+  if (!theirs || typeof theirs !== "object" || Array.isArray(theirs)) return false;
+  const base = seenStore[key] || {};
+  let changed = false;
+  for (const [k, v] of Object.entries(theirs)) {
+    if (!safeKey(k) || !v || typeof v !== "object") continue;
+    const t = JSON.stringify(v);
+    if (base[k] === t) continue; // not touched elsewhere
+    const m = own(mine, k);
+    const mt = m === undefined ? undefined : JSON.stringify(m);
+    if (mt === t) continue;
+    mine[k] = m === undefined || mt === base[k] ? v : join(m, v);
+    changed = true;
+  }
+  for (const k of Object.keys(base)) {
+    // Removed elsewhere, and not changed here since: removed here too.
+    if (!Object.prototype.hasOwnProperty.call(theirs, k) && own(mine, k) !== undefined && JSON.stringify(mine[k]) === base[k]) { delete mine[k]; changed = true; }
+  }
+  return changed;
+}
+const takeShipped = () => takeOtherWindows(KEYS.shipped, state.shipped, (m, v) => ({ ...v, ...m }));
+const takeHistory = () => takeOtherWindows(KEYS.history, state.history, (m, v) => mergeRecords(v, m));
+
+function saveShipped() { takeShipped(); save(KEYS.shipped, state.shipped); noteStore(KEYS.shipped, state.shipped); }
+function saveHistory() { takeHistory(); save(KEYS.history, state.history); noteStore(KEYS.history, state.history); scheduleHistoryCopy(); }
+
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (e) => {
+    if (e.key !== KEYS.history && e.key !== KEYS.shipped) return;
+    const a = takeShipped(), b = takeHistory();
+    if (!a && !b) return;
+    // What this window shows is now what the browser holds (plus anything of its own it hasn't written yet).
+    noteStore(KEYS.shipped, loadStored(KEYS.shipped, {}));
+    noteStore(KEYS.history, loadStored(KEYS.history, {}));
+    try { renderAll(); } catch { /* the page is still starting */ }
+  });
+}
 
 // ---------- History's copy on this PC (Saved\History\ship-desk-history.json) ----------
 // The browser holds History; Ship Desk keeps a copy so clearing the browser (or another browser) doesn't lose it.
@@ -1431,6 +1482,12 @@ function renderOutput() {
 
   const orders = printOrders();
   const count = $("#print-count");
+  $("#step-count").textContent = state.orders.length ? ` (${orders.length})` : "";
+  $("#print-selected").textContent = `Print options for ${plural(orders.length, "order")} →`;
+  $("#print-selected").hidden = !orders.length;
+  $("#batch-summary").textContent = state.orders.length
+    ? `${plural(state.orders.length, "order")} loaded · ${orders.length} selected for print · ${state.orders.filter(isShippedNow).length} shipped`
+    : "Make labels and packing slips for your TCGplayer orders.";
   if (!state.orders.length) count.textContent = "Add orders in step 1 to print.";
   else if (!orders.length) count.textContent = "No orders ticked. Tick the ones to print in step 2.";
   else {
@@ -1441,7 +1498,7 @@ function renderOutput() {
   }
   const warn = $("#print-warn");
   warn.hidden = hasReturnAddress();
-  warn.textContent = "Your return address isn't filled in yet, so labels will print without it.";
+  warn.replaceChildren("Labels will print without a return address. ", el("a", { href: "#return", text: "Fill it in" }));
   $("#btn-pdf").textContent = orders.length ? `Download PDF (${plural(orders.length, "order")})` : "Download PDF";
 }
 
@@ -1656,6 +1713,7 @@ export function renderMoney(period = state.historyPeriod) {
   const sel = $("#history-period");
   const name = sel.selectedOptions[0] ? sel.selectedOptions[0].textContent.replace(/\s*\(.*\)$/, "") : "";
   $("#money-h").textContent = `Money: ${name.replace(/^Last/, "last").replace(/^Every order$/, "every order")}`;
+  $("#money-overview").textContent = `${money(t.sold)} in cards · about ${money(t.made)} after fees and shipping`;
   const m = state.money;
   const row = (label, amount, { sub = "", cls = "", minus = false } = {}) => el("tr", { class: cls },
     el("th", { scope: "row" }, label, sub ? el("span", { class: "sub", text: sub }) : null),
@@ -1824,8 +1882,78 @@ export function showView(name) {
   if (hist) { renderHistory(); refreshPhotos(); loadBackup(); loadOpenMode(); checkHealth(); }
 }
 
+function bindAppearance() {
+  const theme = $("#theme");
+  const root = document.documentElement;
+  const system = matchMedia("(prefers-color-scheme: dark)");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const motion = $("#scene-motion");
+  const scene = $(".landscape");
+  const palettes = $$('#appearance input[name="palette"]');
+  const modes = $$('#appearance input[name="mode"]');
+  function paintScene() {
+    const paused = reduced.matches || load(KEYS.scenePaused, false);
+    motion.hidden = reduced.matches;
+    motion.dataset.paused = String(paused);
+    motion.title = paused ? "Play delivery animation" : "Pause delivery animation";
+    motion.setAttribute("aria-label", motion.title);
+    scene.style.backgroundImage = `url("delivery.svg#${root.dataset.palette}${paused ? "-still" : ""}")`;
+  }
+  motion.addEventListener("click", () => {
+    save(KEYS.scenePaused, motion.dataset.paused !== "true");
+    paintScene();
+  });
+  reduced.addEventListener("change", paintScene);
+  function paintTheme() {
+    const selected = load(KEYS.palette, "ocean");
+    const preference = load(KEYS.theme, "system");
+    const palette = palettes.find((b) => b.value === selected) || palettes[0];
+    const mode = modes.find((b) => b.value === preference) || modes[0];
+    palette.checked = mode.checked = true;
+    const dark = mode.value === "system" ? system.matches : mode.value === "dark";
+    root.dataset.theme = dark ? "dark" : "light";
+    root.dataset.palette = palette.value;
+    paintScene();
+    const colors = getComputedStyle(root);
+    $('meta[name="theme-color"]').content = dark ? colors.backgroundColor : colors.getPropertyValue("--accent").trim();
+    theme.setAttribute("aria-pressed", String(dark));
+    theme.title = dark ? "Switch to light mode" : "Switch to dark mode";
+  }
+  $("#appearance").addEventListener("change", ({ target }) => {
+    save(target.name === "mode" ? KEYS.theme : KEYS.palette, target.value);
+    paintTheme();
+  });
+  theme.addEventListener("click", () => {
+    save(KEYS.theme, theme.getAttribute("aria-pressed") === "true" ? "light" : "dark");
+    paintTheme();
+  });
+  system.addEventListener("change", paintTheme);
+  paintTheme();
+}
+
 function bindViews() {
-  const sync = () => showView(location.hash === "#history" ? "history" : "ship");
+  bindAppearance();
+  const settings = $("#settings-panel");
+  const sync = () => {
+    const open = location.hash === "#settings-panel";
+    const hist = location.hash === "#history" || open;
+    showView(hist ? "history" : "ship");
+    if (open) {
+      settings.open = true;
+      settings.querySelector("summary").focus({ preventScroll: true });
+      jumpTo("#settings-panel");
+    } else if (hist) window.scrollTo(0, 0);
+  };
+  $("#btn-settings").addEventListener("click", () => {
+    if (location.hash === "#settings-panel") sync();
+  });
+  settings.addEventListener("toggle", () => {
+    if (!settings.open && location.hash === "#settings-panel") window.history.replaceState(null, "", "#history");
+  });
+  $("#view-history").addEventListener("click", () => {
+    settings.open = false;
+    window.scrollTo(0, 0);
+  });
   window.addEventListener("hashchange", sync);
   $("#view-ship").addEventListener("click", (e) => {
     e.preventDefault();
@@ -2097,7 +2225,9 @@ export function renderWelcome() {
   card.hidden = hidden;
   $("#btn-setup").hidden = !hidden;
   if (hidden) return;
-  $("#welcome-list").replaceChildren(...welcomeItems().map((it) => el("li", { class: it.done ? "done" : "" },
+  const items = welcomeItems();
+  $("#setup-count").textContent = `${items.filter((it) => it.done).length}/${items.length}`;
+  $("#welcome-list").replaceChildren(...items.map((it) => el("li", { class: it.done ? "done" : "" },
     el("span", { class: "tick", "aria-hidden": "true", text: it.done ? "✓" : "" }),
     el("span", { class: "w-title" }, it.title, it.optional ? el("span", { class: "w-opt", text: " (optional)" }) : null,
       el("span", { class: "sr", text: it.done ? " (done)" : "" })),
@@ -2110,7 +2240,7 @@ async function welcomeAction(id) {
   else if (id === "format") { jumpTo("#format"); $("#format").focus({ preventScroll: true }); }
   else if (id === "sample") await loadSample();
   else if (id === "phone") await openPhone();
-  else if (id === "backup") { location.hash = "#history"; await loadBackup(); const b = $("#backup-on"); if (b) b.focus(); }
+  else if (id === "backup") { location.hash = "#settings-panel"; await loadBackup(); const b = $("#backup-on"); if (b) b.focus(); }
   else if (id === "autostart") await setAutostart(true);
   else if (id === "updates") await setUpdates(true);
   renderWelcome();
@@ -2119,8 +2249,15 @@ async function welcomeAction(id) {
 function bindWelcome() {
   bindUpdates();
   $("#welcome-list").addEventListener("click", (e) => { const b = e.target.closest("button[data-welcome]"); if (b) welcomeAction(b.dataset.welcome); });
-  $("#welcome-hide").addEventListener("click", () => setWelcome({ hidden: true }));
-  $("#btn-setup").addEventListener("click", () => { setWelcome({ hidden: false }); jumpTo("#welcome"); });
+  $("#welcome-hide").addEventListener("click", () => {
+    setWelcome({ hidden: true });
+    $("#btn-setup").focus();
+  });
+  $("#btn-setup").addEventListener("click", () => {
+    setWelcome({ hidden: false });
+    $("#welcome").open = true;
+    $("#welcome summary").focus();
+  });
   renderWelcome();
 }
 
@@ -2203,6 +2340,15 @@ export async function turnOff() {
 }
 
 function bindPower() {
+  for (const menu of [$("#power"), $("#appearance")]) {
+    document.addEventListener("click", (e) => { if (!menu.contains(e.target)) menu.open = false; });
+    menu.addEventListener("focusout", (e) => {
+      if (e.relatedTarget && !menu.contains(e.relatedTarget)) menu.open = false;
+    });
+    menu.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") { menu.open = false; menu.querySelector("summary").focus(); }
+    });
+  }
   $("#btn-power-off").addEventListener("click", () => turnOff());
   $("#power-auto").addEventListener("change", (e) => setAutostart(e.target.checked));
   // The link itself asks Windows to start Ship Desk (the browser asks first); the page then waits for it.
@@ -2651,13 +2797,10 @@ function renderPlanForm() {
 }
 
 function renderSteps() {
-  const done = { 1: state.orders.length > 0, 2: state.orders.length > 0, 3: state.done[3], 4: state.done[4] };
-  const current = [1, 2, 3, 4].find((n) => !done[n]) || 4;
+  const done = { 1: state.orders.length > 0, 2: state.done[3], 3: state.done[3], 4: state.done[4] };
   for (const li of $$(".steps li")) {
     const n = Number(li.dataset.step);
     li.classList.toggle("done", !!done[n]);
-    const a = li.querySelector("a");
-    if (n === current) a.setAttribute("aria-current", "step"); else a.removeAttribute("aria-current");
   }
 }
 
@@ -2778,6 +2921,30 @@ function bindReturn() {
     renderProfiles();
     renderOutput();
   });
+}
+
+function bindSteps() {
+  // Follow the section being read, even when the batch is long.
+  const links = $$(".steps a");
+  const sections = links.map((a) => $(a.hash));
+  let pending = false;
+  function markSection() {
+    pending = false;
+    if ($("#main").hidden) return;
+    const edge = Math.max(100, window.innerHeight * .28);
+    const end = window.scrollY > 0 && window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+    const current = end ? links.length - 1 : Math.max(0, sections.findLastIndex((s) => s.getBoundingClientRect().top <= edge));
+    links.forEach((a, i) => {
+      if (i === current) a.setAttribute("aria-current", "step");
+      else a.removeAttribute("aria-current");
+    });
+  }
+  function scheduleMark() {
+    if (!pending) requestAnimationFrame(markSection);
+    pending = true;
+  }
+  window.addEventListener("scroll", scheduleMark, { passive: true });
+  new ResizeObserver(scheduleMark).observe($("#main"));
 }
 
 function bindTable() {
@@ -2910,7 +3077,7 @@ function shrinkImage(file, max) {
 
 function bindShip() {
   $("#btn-paste").addEventListener("click", () => { const r = loadPastedText($("#paste-text").value); if (r.orders.length) jumpTo("#step2"); });
-  $("#btn-sample").addEventListener("click", loadSample);
+  $("#btn-sample").addEventListener("click", () => loadSample());
   $("#btn-clear-batch").addEventListener("click", () => {
     if (!state.orders.length || window.confirm("Take the loaded orders off this page? Your History and shipped marks stay. What is ticked, and the label order that pasted tracking numbers follow, is forgotten.")) clearBatch();
   });
@@ -2998,6 +3165,7 @@ export function init() {
   bindTabs();
   bindDrop();
   bindReturn();
+  bindSteps();
   bindTable();
   bindOutput();
   bindShip();
@@ -3018,9 +3186,8 @@ export function init() {
   window.shipdesk = api;
   // The installer's "set up phone photos" opens the page at #phone.
   if (location.hash === "#phone") { window.history.replaceState(null, "", location.pathname + location.search); openPhone(); }
-  // index.html?sample opens with the sample loaded (handy for a quick look and for screenshots).
-  if (new URLSearchParams(location.search).has("sample")) loadSample(false);
-  else restoreBatch();
+  // A bookmarked preview link must never overwrite a saved batch.
+  if (!restoreBatch() && new URLSearchParams(location.search).has("sample")) loadSample(false);
   return api;
 }
 

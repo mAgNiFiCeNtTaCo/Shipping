@@ -1225,6 +1225,50 @@
           ]
         }
       ]
+    },
+    {
+      "title": "Redesign, themes and delivery animation; 1.1.22 to 1.1.24",
+      "date": "2026-12-16",
+      "summary": "A Codex window redesigned the PC page and the phone page (color themes, new icon, animated delivery scene) and built 1.1.22 to 1.1.24; committed with the save of 2026-12-23.",
+      "stages": [
+        {
+          "name": "Solo",
+          "kind": "solo",
+          "sessions": [
+            {
+              "id": "codex-1216",
+              "role": "Codex builder",
+              "start": "2026-12-16T09:00",
+              "end": "2026-12-16T23:00",
+              "did": "Redesigned the page, added color themes, a new logo and icons and the delivery animation; built 1.1.22, 1.1.23 and 1.1.24 (times not recorded, the day only)",
+              "outcome": "done",
+              "files": 33
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "A window left open saved old History over three orders; 1.1.25",
+      "date": "2026-12-23",
+      "summary": "Three labelled orders vanished from History because a week-old window saved its older list; saves now take other windows' changes first, the server keeps a backup when an order leaves, and the orders were brought back.",
+      "stages": [
+        {
+          "name": "Solo",
+          "kind": "solo",
+          "sessions": [
+            {
+              "id": "e41cb2ca",
+              "role": "Builder",
+              "start": "2026-12-16T10:00",
+              "end": "2026-12-23T17:00",
+              "did": "Found the stale window, made History saves merge across windows, added a server backup and a test, switched the shortcut to its own window, checked one envelope's barcode against its slip, built 1.1.25",
+              "outcome": "done",
+              "files": 5
+            }
+          ]
+        }
+      ]
     }
   ]
 }

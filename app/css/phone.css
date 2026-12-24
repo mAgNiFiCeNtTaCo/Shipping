@@ -1,19 +1,26 @@
 /* Ship Desk Photos: the phone page. Same colours as the PC app, light + dark. */
 
+/* The phone works offline from its own short list of files. */
+:root { --accent: #2459dc; --bright: #91b6ff; }
+:root[data-palette="jade"] { --accent: #007565; --bright: #64e0bf; }
+:root[data-palette="violet"] { --accent: #7041cd; --bright: #c6a6ff; }
+:root[data-palette="sunset"] { --accent: #b74413; --bright: #ffb07d; }
+:root[data-palette="berry"] { --accent: #b42363; --bright: #ff95be; }
+:root[data-palette="slate"] { --accent: #435674; --bright: #bad0ef; }
+
 :root {
   color-scheme: light dark;
-  --bg: #f3f1eb;
+  --bg: color-mix(in srgb, var(--accent) 5%, white);
   --surface: #ffffff;
-  --surface-2: #f8f7f3;
-  --line: #ddd8cc;
-  --line-strong: #c4bdae;
-  --text: #1d1f22;
-  --muted: #5c6066;
-  --brand: #136f63;
-  --brand-hover: #0f5a50;
+  --surface-2: color-mix(in srgb, var(--accent) 3%, white);
+  --line: color-mix(in srgb, var(--accent) 8%, #e9edf1);
+  --line-strong: color-mix(in srgb, var(--accent) 14%, #dfe5ea);
+  --text: #14223e;
+  --muted: #596984;
+  --brand: var(--accent);
   --brand-ink: #ffffff;
-  --brand-soft: #e2f1ed;
-  --brand-line: #8cc3b9;
+  --brand-soft: color-mix(in srgb, var(--accent) 8%, white);
+  --brand-line: color-mix(in srgb, var(--accent) 46%, white);
   --focus: #e59a00;
   --ok-bg: #e4f4e8; --ok-text: #1b6331; --ok-dot: #2f9a4c;
   --warn-bg: #fff4d8; --warn-text: #6f4a00; --warn-dot: #d79a00;
@@ -25,18 +32,17 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #111416;
-    --surface: #1a1e21;
-    --surface-2: #22272b;
-    --line: #2f363b;
-    --line-strong: #435057;
-    --text: #e8e6e1;
-    --muted: #a3a9ad;
-    --brand: #3fb5a3;
-    --brand-hover: #5cc8b7;
-    --brand-ink: #0b1a17;
-    --brand-soft: #173430;
-    --brand-line: #2d6c62;
+    --bg: color-mix(in srgb, var(--accent) 10%, #09101b);
+    --surface: color-mix(in srgb, var(--accent) 14%, #111a27);
+    --surface-2: color-mix(in srgb, var(--accent) 12%, #0c1420);
+    --line: color-mix(in srgb, var(--bright) 15%, var(--surface));
+    --line-strong: color-mix(in srgb, var(--bright) 30%, var(--surface));
+    --text: #f3f5fb;
+    --muted: #bac4d2;
+    --brand: var(--bright);
+    --brand-ink: #101827;
+    --brand-soft: color-mix(in srgb, var(--bright) 12%, var(--surface));
+    --brand-line: color-mix(in srgb, var(--bright) 52%, var(--surface));
     --focus: #ffbf3c;
     --ok-bg: #16301e; --ok-text: #9fe0b1; --ok-dot: #4cc672;
     --warn-bg: #33290f; --warn-text: #f3d385; --warn-dot: #f0b429;
@@ -74,6 +80,20 @@ button, input { font: inherit; color: inherit; }
 .brand img { flex: none; }
 .brand .name { font-weight: 800; font-size: 1.08rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .brand .name span { color: var(--brand); }
+.palette-picker { flex: none; position: relative; width: 40px; height: 44px; display: grid; place-items: center; }
+.palette-picker::before {
+  content: ""; width: 22px; height: 22px; border-radius: 50%;
+  background: conic-gradient(#eb4678, #ec963a, #efce42, #13c8a3, #3286fb, #844cee, #eb4678);
+  mask-image: radial-gradient(transparent 28%, black 31%);
+}
+.palette-picker select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; }
+.palette-picker:focus-within { outline: 3px solid var(--focus); border-radius: 8px; }
+.top .status { margin-left: auto; max-width: 46%; }
+@media (max-width: 460px) {
+  .top { gap: 6px; padding-inline: 12px; }
+  .brand .name { font-size: .93rem; letter-spacing: -.025em; }
+  .brand .name span { display: block; }
+}
 .status { flex: none; max-width: 60%; display: inline-flex; align-items: center; gap: 6px; min-width: 0; padding: 4px 10px; border-radius: 999px; font-size: .8rem; font-weight: 600; background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); }
 .status .txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .status .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
@@ -240,6 +260,16 @@ body.scanning { overflow: hidden; }
 @media (max-width: 360px) {
   .kinds { grid-template-columns: 1fr; }
   .kind { min-height: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body, .top, .card, .kind, .btn, .num, .filter {
+    transition: background-color .22s, border-color .2s, color .2s, transform .16s;
+  }
+  .btn:enabled:active, .kind:active { transform: scale(.97); }
+  .palette-picker::before { transition: transform .55s ease-out; }
+  .palette-picker:focus-within::before { transform: rotate(210deg); }
+  .brand img, .kind[aria-pressed="true"] strong { animation: settle .35s ease-out; }
+  @keyframes settle { from { opacity: .35; transform: translateY(4px); } }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }

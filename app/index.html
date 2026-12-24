@@ -5,11 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ship Desk</title>
 <meta name="description" content="Address labels, packing slips and a shipping plan for your TCGplayer orders. Runs on this PC; your orders never leave it.">
-<meta name="theme-color" content="#136f63" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#14181a" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#2459dc">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="css/app.css">
 <script src="vendor/jspdf.umd.min.js"></script>
 <script src="vendor/pdf.min.js"></script>
@@ -19,45 +18,98 @@
 <body>
 <a class="skip" href="#main">Skip to the app</a>
 
+<svg width="0" height="0" class="symbols" aria-hidden="true">
+  <defs>
+    <path id="parcel" d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5v4"/>
+    <path id="clock" d="M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v5l3 2"/>
+    <path id="pin" d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/>
+    <path id="upload" d="M12 16V3m-5 5 5-5 5 5M3 14v5q0 2 2 2h14q2 0 2-2v-5"/>
+    <path id="list" d="m3 6 2 2 4-5m3 3h9M3 13l2 2 4-5m3 3h9M4 20h17"/>
+    <path id="print" d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM17 11h1"/>
+    <path id="truck" d="M5 18H2V5h12v13H9m5-11h4l4 5v6h-2m-4 0h-2m0-6h8M9 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm11 0a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z"/>
+    <path id="settings" d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10M7 4h4v4H7zM13 10h4v4h-4zM7 16h4v4H7z"/>
+    <path id="down" d="m6 9 6 6 6-6"/>
+    <path id="file" d="M14 2H5v20h14V7zM14 2v5h5M9 12h6m-6 4h6"/>
+    <path id="paste" d="M9 4H5v17h14V4h-4M9 2h6v4H9zM9 11h6m-6 4h4"/>
+    <path id="play" d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM10 8l6 4-6 4z"/>
+    <path id="help" d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM9 9a3 3 0 1 1 4 3c-1 .4-1 1-1 2m0 3h.01"/>
+    <path id="lock" d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/>
+  </defs>
+</svg>
 <header class="top">
   <div class="wrap top-in">
-    <div class="brand">
-      <img src="icon.svg" alt="" width="40" height="40">
-      <div>
-        <p class="name">Ship Desk</p>
-        <p class="tag">Labels, packing slips and a shipping plan for your TCGplayer orders</p>
-      </div>
-    </div>
+    <div class="brand"><img src="icon.svg" alt="" width="40" height="40"><span>Ship <b>Desk</b></span></div>
     <nav class="views" aria-label="Pages">
-      <a href="#" id="view-ship" class="view-btn" aria-current="page">Ship orders</a>
-      <a href="#history" id="view-history" class="view-btn">History <span id="history-count" class="count" hidden></span></a>
+      <a href="#" id="view-ship" class="view-btn" aria-current="page"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><use href="#parcel"/></svg> Ship orders</a>
+      <a href="#history" id="view-history" class="view-btn"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><use href="#clock"/></svg> History <span id="history-count" class="count" hidden></span></a>
     </nav>
-    <button type="button" id="btn-phone" class="phone-btn"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 1h8a3 3 0 0 1 3 3v16a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V4a3 3 0 0 1 3-3Zm0 2a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1H8Zm2 15h4v2h-4v-2Z"/></svg> Phone photos</button>
-    <div id="power" class="power" data-state="checking">
-      <span class="power-dot" aria-hidden="true"></span>
-      <span id="power-text" class="power-text" role="status" aria-live="polite">Checking…</span>
-      <button type="button" id="btn-power-off" class="power-btn" hidden>Turn off</button>
-      <a id="btn-power-on" class="power-btn on" href="shipdesk://start" hidden
-        title="If nothing happens, open Ship Desk from the Start menu">Turn on</a>
-      <label id="power-auto-wrap" class="power-auto" title="Start Ship Desk in the background when you log in to Windows" hidden>
-        <input type="checkbox" id="power-auto"> Start with Windows</label>
+    <div class="utilities">
+      <button type="button" id="btn-phone" title="Phone photos" aria-label="Phone photos"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M11 18h2"/></svg><span>Phone photos</span></button>
+      <a href="#settings-panel" id="btn-settings" title="Settings and backup" aria-label="Settings and backup"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><use href="#settings"/></svg></a>
+      <details id="appearance" class="appearance">
+        <summary aria-label="Color themes" title="Color themes"><span class="color-wheel"></span><span>Themes</span></summary>
+        <div class="theme-panel">
+          <fieldset class="palettes">
+            <legend>Color theme</legend>
+            <label data-palette="ocean"><input type="radio" name="palette" value="ocean" checked>Ocean</label>
+            <label data-palette="jade"><input type="radio" name="palette" value="jade">Jade</label>
+            <label data-palette="violet"><input type="radio" name="palette" value="violet">Violet</label>
+            <label data-palette="sunset"><input type="radio" name="palette" value="sunset">Sunset</label>
+            <label data-palette="berry"><input type="radio" name="palette" value="berry">Berry</label>
+            <label data-palette="slate"><input type="radio" name="palette" value="slate">Slate</label>
+          </fieldset>
+          <fieldset class="modes">
+            <legend>Appearance</legend>
+            <label><input type="radio" name="mode" value="system" checked>System</label>
+            <label><input type="radio" name="mode" value="light">Light</label>
+            <label><input type="radio" name="mode" value="dark">Dark</label>
+          </fieldset>
+        </div>
+      </details>
+      <button type="button" id="theme" aria-label="Dark mode" aria-pressed="false" title="Dark mode">
+        <svg class="ico moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14A10 10 0 0 1 10 3a9.2 9.2 0 1 0 11 11Z"/></svg>
+        <svg class="ico sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+      </button>
+      <details id="power" class="power" data-state="checking">
+        <summary><span class="power-dot" aria-hidden="true"></span><span id="power-text" role="status">Checking…</span><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><use href="#down"/></svg></summary>
+        <div class="power-menu">
+          <label id="power-auto-wrap" class="power-auto" hidden><input type="checkbox" id="power-auto"> Start with Windows</label>
+          <button type="button" id="btn-power-off" class="power-btn" hidden>Turn off</button>
+          <a id="btn-power-on" class="power-btn on" href="shipdesk://start" hidden title="If nothing happens, open Ship Desk from the Start menu">Turn on</a>
+        </div>
+      </details>
     </div>
-    <p class="private"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 0 1 6 0v3H9Z"/></svg> Your orders stay on this PC</p>
-    <button type="button" id="btn-setup" class="link setup-link" hidden>Setup checklist</button>
   </div>
 </header>
 
-<nav class="steps" aria-label="Steps">
-  <ol class="wrap">
-    <li data-step="1"><a href="#step1"><span class="n">1</span><span class="t">Drop file</span></a></li>
-    <li data-step="2"><a href="#step2"><span class="n">2</span><span class="t">Check plan</span></a></li>
-    <li data-step="3"><a href="#step3"><span class="n">3</span><span class="t">Print</span></a></li>
-    <li data-step="4"><a href="#step4"><span class="n">4</span><span class="t">Mark shipped</span></a></li>
-  </ol>
-</nav>
-
 <main id="main" class="wrap" data-shipdesk>
-  <h1 class="sr">Ship Desk</h1>
+  <div class="hero">
+    <div class="landscape" aria-hidden="true"></div>
+    <button type="button" id="scene-motion" hidden>
+      <svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor" aria-hidden="true">
+        <path class="pause" d="M5 4h3v12H5zm7 0h3v12h-3z"/>
+        <path class="play" d="M6 3l11 7-11 7z"/>
+      </svg>
+    </button>
+    <h1>Ship orders</h1>
+    <p id="batch-summary">Make labels and packing slips for your TCGplayer orders.</p>
+    <details id="welcome" class="welcome" hidden>
+      <summary class="setup-link"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><use href="#list"/></svg> Setup checklist <span id="setup-count"></span><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><use href="#down"/></svg></summary>
+      <div class="setup-panel">
+        <ol id="welcome-list" class="welcome-list"></ol>
+        <button type="button" id="welcome-hide" class="link">Hide this checklist</button>
+      </div>
+    </details>
+    <button type="button" id="btn-setup" class="setup-link" hidden><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><use href="#list"/></svg> Setup checklist <svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><use href="#down"/></svg></button>
+  </div>
+  <nav class="steps" aria-label="Steps">
+    <ol>
+      <li data-step="1"><a href="#step1"><span class="n">1</span>Add orders</a></li>
+      <li data-step="2"><a href="#step2"><span class="n">2</span>Check plan</a></li>
+      <li data-step="3"><a href="#step3"><span class="n">3</span><span>Print<span id="step-count"></span></span></a></li>
+      <li data-step="4"><a href="#step4"><span class="n">4</span>Mark shipped</a></li>
+    </ol>
+  </nav>
 
   <div id="update-note" class="msg info update-note" role="status" hidden>
     <p class="msg-title" id="update-text"></p>
@@ -83,45 +135,35 @@
     <div class="row"><button type="button" id="reload-now" class="btn primary">Reload now</button></div>
   </div>
 
-  <section id="welcome" class="card welcome" aria-labelledby="welcome-h" hidden>
-    <h2 id="welcome-h">Welcome to Ship Desk</h2>
-    <p class="muted">A few things to set up once. Each gets a tick when it's done; the extras can wait.</p>
-    <ol id="welcome-list" class="welcome-list"></ol>
-    <div class="row">
-      <button type="button" id="welcome-hide" class="btn secondary">Hide this checklist</button>
-      <span class="muted small">"Setup checklist" at the top brings it back.</span>
-    </div>
-  </section>
-
   <div class="top-grid">
     <!-- 1. Orders in -->
     <section id="step1" class="card" aria-labelledby="step1-h">
-      <h2 id="step1-h"><span class="step-num" aria-hidden="true">1</span> Add your orders</h2>
+      <h2 id="step1-h"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><use href="#upload"/></svg> Add orders</h2>
       <div class="tabs" role="tablist" aria-label="How to add orders">
-        <button type="button" role="tab" id="tab-file" aria-controls="panel-file" aria-selected="true">TCGplayer file</button>
-        <button type="button" role="tab" id="tab-paste" aria-controls="panel-paste" aria-selected="false" tabindex="-1">Paste addresses</button>
+        <button type="button" role="tab" id="tab-file" aria-controls="panel-file" aria-selected="true"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><use href="#file"/></svg> TCGplayer file</button>
+        <button type="button" role="tab" id="tab-paste" aria-controls="panel-paste" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><use href="#paste"/></svg> Paste addresses</button>
       </div>
 
       <div id="panel-file" role="tabpanel" aria-labelledby="tab-file">
         <button type="button" id="dropzone" class="dropzone">
-          <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M24 30V8m0 0-8 8m8-8 8 8M8 30v6a4 4 0 0 0 4 4h24a4 4 0 0 0 4-4v-6"/></svg>
+          <img src="import.svg" width="152" height="92" alt="">
           <strong>Drop your TCGplayer shipping CSV</strong>
-          <span>anywhere on this page (the packing-slip PDF too, at the same time if you like), or tap here to choose the files</span>
+          <span>You can include the packing slip PDF too.</span>
+          <span class="btn primary"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><use href="#upload"/></svg> Browse files</span>
         </button>
         <input type="file" id="file-input" class="sr" accept=".csv,text/csv,.txt,.pdf,application/pdf,.xlsx" multiple tabindex="-1" aria-hidden="true">
-        <div class="row">
-          <button type="button" id="btn-sample" class="btn secondary">Try the sample</button>
-          <span class="muted small">See how it works with 10 made-up orders.</span>
+        <div class="import-help">
+          <button type="button" id="btn-sample" class="link" title="Load 10 sample orders"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><use href="#play"/></svg> Try the sample</button>
+          <details class="hint">
+            <summary><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><use href="#help"/></svg> How to get the CSV</summary>
+            <ol>
+              <li>Go to <strong>Orders</strong> in the TCGplayer <strong>Seller Portal</strong>.</li>
+              <li>Tick the orders you are shipping.</li>
+              <li>Click <strong>Export Shipping</strong> and drop the CSV here.</li>
+            </ol>
+            <p>The <strong>Packing Slip</strong> button saves a separate PDF. Drop it with your CSV to include card lists.</p>
+          </details>
         </div>
-        <details class="hint">
-          <summary>How do I get the file?</summary>
-          <ol>
-            <li>Open the TCGplayer <strong>Seller Portal</strong> and go to <strong>Orders</strong>.</li>
-            <li>Tick the orders you are shipping.</li>
-            <li>Click <strong>Export Shipping</strong>. That saves a .csv file: drop it here.</li>
-          </ol>
-          <p>The <strong>Packing Slip</strong> button makes a PDF, not this file. You can add that PDF too (step 3) to put the item lists on your slips.</p>
-        </details>
       </div>
 
       <div id="panel-paste" role="tabpanel" aria-labelledby="tab-paste" hidden>
@@ -143,18 +185,17 @@
 
     <!-- Return address -->
     <section id="return" class="card" aria-labelledby="return-h">
-      <h2 id="return-h">Your return address</h2>
-      <p class="muted small">Saved on this PC and printed on every label.</p>
+      <h2 id="return-h"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><use href="#pin"/></svg> Return address <span class="private"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><use href="#lock"/></svg> Saved locally</span></h2>
       <div class="profile-bar">
-        <label for="profile-pick" class="lbl">Address</label>
+        <label for="profile-pick" class="sr">Saved addresses</label>
         <select id="profile-pick"></select>
         <button type="button" id="profile-new" class="btn small secondary">+ New</button>
         <button type="button" id="profile-del" class="btn small ghost">Delete</button>
       </div>
       <form id="return-form" class="form-grid" autocomplete="on" novalidate>
-        <label class="f c6">Nickname for this address <input name="label" maxlength="40" placeholder="e.g. Home, Shop"></label>
-        <label class="f c6">Name or store name <input name="name" autocomplete="organization" maxlength="60"></label>
-        <label class="f c6">Street <input name="street" autocomplete="address-line1" maxlength="60"></label>
+        <label class="f c3">Nickname <input name="label" maxlength="40" placeholder="e.g. Home, Shop"></label>
+        <label class="f c3">Name or store <input name="name" autocomplete="organization" maxlength="60"></label>
+        <label class="f c6">Street address <input name="street" autocomplete="address-line1" maxlength="60"></label>
         <label class="f c3"><span>Apt / suite <em>optional</em></span> <input name="street2" autocomplete="address-line2" maxlength="60"></label>
         <label class="f c3"><span>Phone <em>optional</em></span> <input name="phone" type="tel" autocomplete="tel" maxlength="20"></label>
         <label class="f c3">City <input name="city" autocomplete="address-level2" maxlength="40"></label>
@@ -167,8 +208,8 @@
 
   <!-- 2. Plan -->
   <section id="step2" class="card" aria-labelledby="step2-h">
-    <h2 id="step2-h"><span class="step-num" aria-hidden="true">2</span> Check the shipping plan</h2>
-    <p id="plan-empty" class="empty-note">Your orders show up here once you add a file in step 1.</p>
+    <h2 id="step2-h"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><use href="#list"/></svg> Shipping plan</h2>
+    <p id="plan-empty" class="empty-note">Add orders to see postage, tracking requirements and estimated weights.</p>
     <div id="plan-area" hidden>
       <div id="filters" class="filters" role="group" aria-label="Show"></div>
       <p id="totals" class="totals" aria-live="polite"></p>
@@ -191,13 +232,14 @@
           <tbody></tbody>
         </table>
       </div>
-      <p class="legend small">
+      <div class="plan-actions"><a class="btn primary" id="print-selected" href="#step3">Print options</a></div>
+      <details class="legend small"><summary>What do the shipping tags mean?</summary>
         <span class="chip tag-envelope">Envelope OK</span> under $20, a stamped envelope is fine.
         <span class="chip tag-tracked-envelope">Tracked envelope (free)</span> under $49.99 when TCGplayer's tracked envelopes are switched on below.
         <span class="chip tag-tracking-recommended">Tracking recommended</span> $20 or more, or the buyer paid for faster shipping.
         <span class="chip tag-tracking-required">Tracking required</span> $49.99 or more.
         <span class="chip tag-signature">Signature required</span> $250 or more.
-      </p>
+      </details>
     </div>
     <details class="sub" id="plan-settings">
       <summary>Weights and postage settings</summary>
@@ -217,7 +259,7 @@
 
   <!-- 3. Print -->
   <section id="step3" class="card" aria-labelledby="step3-h">
-    <h2 id="step3-h"><span class="step-num" aria-hidden="true">3</span> Print</h2>
+    <h2 id="step3-h"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><use href="#print"/></svg> Print labels &amp; slips</h2>
     <form id="output-form" class="out-grid" novalidate>
       <div class="out-main">
         <label for="format" class="lbl">What are you printing on?</label>
@@ -231,7 +273,7 @@
       </div>
       <div class="out-slips">
         <p class="lbl">TCGplayer packing slips <em>optional</em></p>
-        <p class="muted small">Add the PDF from TCGplayer's Packing Slip button to list each order's cards on your slips. The button lists the PDFs in Ship Desk's Packing slips folder; you can also drag the PDF onto this page, even together with the CSV.</p>
+        <p class="muted small">To include card lists, drop the PDF from TCGplayer’s Packing Slip button here or choose it from your Packing slips folder.</p>
         <button type="button" id="btn-slips" class="btn secondary">+ Add TCGplayer packing slips (PDF)</button>
         <input type="file" id="slip-input" class="sr" accept=".pdf,application/pdf" tabindex="-1" aria-hidden="true">
         <div id="slip-msg" class="msg" role="status" aria-live="polite" hidden></div>
@@ -295,7 +337,7 @@
 
   <!-- 4. Shipped -->
   <section id="step4" class="card" aria-labelledby="step4-h">
-    <h2 id="step4-h"><span class="step-num" aria-hidden="true">4</span> Mark shipped</h2>
+    <h2 id="step4-h"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><use href="#truck"/></svg> Mark shipped</h2>
     <p id="today-line" class="today-line small" role="status" hidden></p>
     <p id="ship-empty" class="empty-note">Add orders first. After you ship, tell TCGplayer here.</p>
     <div id="ship-area" hidden>
@@ -331,8 +373,8 @@
 
 <main id="history-view" class="wrap" hidden>
   <section class="card" aria-labelledby="history-h">
-    <h2 id="history-h">History</h2>
-    <p class="muted small history-intro">Every order you made labels for or marked shipped, newest first. Kept in this browser on this PC: buyer name, city and ZIP only, no street addresses. Photos you take with <button type="button" class="link" data-open-phone>your phone</button> show in the Photos column. A copy is kept in the <code>Saved\History</code> folder, so clearing the browser doesn't lose it.</p>
+    <h1 id="history-h"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><use href="#clock"/></svg> Order history</h1>
+    <p class="muted small history-intro">Find labels, tracking and <button type="button" class="link" data-open-phone>phone photos</button> for past orders. History keeps the buyer’s name, city and ZIP without the street address.</p>
     <div id="history-copy" class="msg info" role="status" hidden>
       <p class="msg-title">A saved copy of your History is on this PC</p>
       <p id="history-copy-text"></p>
@@ -341,6 +383,8 @@
         <button type="button" id="btn-history-keep" class="btn ghost">Keep this browser's History</button>
       </div>
     </div>
+    <details class="settings-panel" id="settings-panel">
+      <summary><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><use href="#settings"/></svg> Settings and backup <svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><use href="#down"/></svg></summary>
     <div id="update-row" class="backup-row small" hidden>
       <label class="check"><input type="checkbox" id="update-on"> Tell me when a new version of Ship Desk is out</label>
       <span id="update-row-text" class="muted"></span>
@@ -357,7 +401,6 @@
       <button type="button" id="btn-photos-archive" class="link" title="Moves the photo folders of orders with no new photo in 6 months into Photos\Archive. They stay in History and open as before.">Tidy away photos older than 6 months</button>
       <span id="health-text" class="muted" aria-live="polite"></span>
     </div>
-    <div id="health-box" class="msg" role="status" hidden></div>
     <div id="backup-row" class="backup-row small" hidden>
       <label class="check"><input type="checkbox" id="backup-on"> Back up the <code>Saved</code> folder every hour to</label>
       <label class="sr" for="backup-to">Where the backup goes</label>
@@ -367,6 +410,8 @@
       <button type="button" id="btn-backup-now" class="link">Back up now</button>
       <button type="button" id="btn-backup-open" class="link">Open the backup folder</button>
     </div>
+    </details>
+    <div id="health-box" class="msg" role="status" hidden></div>
     <p id="history-empty" class="empty-note">Nothing here yet. Orders show up here after you download labels (step 3) or mark them shipped (step 4).</p>
     <div id="history-area" hidden>
       <div class="history-bar">
@@ -380,7 +425,8 @@
       </div>
       <p id="history-totals" class="totals" aria-live="polite"></p>
       <div id="money" class="money" hidden>
-        <h3 id="money-h"></h3>
+        <details>
+          <summary><span id="money-h"></span><span id="money-overview"></span><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><use href="#down"/></svg></summary>
         <table id="money-table" class="money-table">
           <caption class="sr">Sales, TCGplayer's fees and shipping costs of these orders.</caption>
           <tbody></tbody>
@@ -398,6 +444,7 @@
             <label class="f c2">Signature, $250+ orders ($) <input name="signatureCost" type="number" step="0.01" min="0"></label>
           </form>
           <p class="muted small"><span id="money-rates-note"></span> <button type="button" id="money-reset" class="link">Reset to the usual values</button></p>
+        </details>
         </details>
       </div>
       <div class="table-wrap">

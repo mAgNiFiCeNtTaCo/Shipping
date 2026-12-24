@@ -4,7 +4,8 @@ Ship Desk: a local browser app that does what tcgspeedshipper.com does (our own 
 "Export Shipping" CSV and get address labels, packing slips and envelopes as one PDF, a shipping plan with
 stamps, and the TCGplayer import file that marks the batch shipped.
 
-## Where it stands (2026-12-15)
+## Where it stands (2026-12-23)
+- **1.1.25 built locally** (2026-12-23): several open windows no longer save over each other's History; it also holds the redesign, themes and delivery animation of 1.1.22 to 1.1.24. The latest published version remains 1.1.21.
 - Working and in daily use: real thermal labels printed and real phone photos/scans sent 2026-10-20; TCGplayer
   import confirmed 2026-10-25; real packing slip read correctly 2026-10-26. Every part has now met real data.
 - **Version 1.1.21** (built and published 2026-12-15, latest on GitHub: TCGplayer's new packing slip). **1.1.20** (built and published 2026-12-03: the money summary with its percentages; 1.1.19, the summary without them, was built the same day and never published). **1.1.18** (built and published 2026-11-28: no bulk clear of History, bring back an earlier History, plus 1.1.17's additions; 1.1.17 was built but never published). **1.1.16** (built and published 2026-11-28, latest on GitHub: health check, review round 3). 1.1.15 (published the same day: envelope tracking from the saved slips). 1.1.14 (published the same day: review fixes rounds 0-2 + own window / browser choice; 1.1.13 was built but never published); never publish 1.1.9. Windows installer for other people:
@@ -17,8 +18,8 @@ stamps, and the TCGplayer import file that marks the batch shipped.
   18 checks).
 - Runs in the background (no window) and starts with Windows; on/off switch + "Start with Windows" box at the top of
   the page, or `Start Ship Desk.bat` / `Stop Ship Desk.bat` -> http://127.0.0.1:5091/ . Works offline.
-- Tests: `python tools/test.py` = **253 passed, 0 failed** (2026-11-28: 229 in the browser + 24 server checks);
-  `tools/test_installer.py` 17 checks.
+- On 2026-12-23 `python tools/test.py` passed all 264 checks (240 browser, 24 server).
+  The Windows upgrade and portable ZIP checks also passed.
 - TCGplayer's own Order List export dropped on the page is checked against Ship Desk (forgotten uploads go back in the
   import file, missed and canceled orders listed); History has a "Not sent to TCGplayer yet" filter.
 - TCGplayer's free tracked envelopes: Ship Desk reads the USPS barcode (IMb) and checked address off TCGplayer's
@@ -40,6 +41,64 @@ stamps, and the TCGplayer import file that marks the batch shipped.
   on (tailnet only, https://<pc>.<tailnet>.ts.net:5091/phone.html).
 
 ## Log
+### 2026-12-23: a window left open saved its old History over three orders; 1.1.25
+- User: labels made for three buyers (2026-12-20 to 2026-12-22) with slip and CSV loaded were gone from History.
+  They were in `Saved/History/Backups/history-2026-12-22.json` (157 orders) and not in the copy of 2026-12-23 (156).
+  Cause: a Ship Desk window open since about 2026-12-16 still held the History it read back then. `store.js` `load`
+  answers from the window's own memory, so when two labels were made in that window on 2026-12-23 it wrote its
+  older list over what the other window had added.
+- Fix: `store.js` `loadStored` reads the browser's storage itself. app.js `saveHistory` / `saveShipped` first take
+  what other windows changed (`takeOtherWindows`: added, changed or removed elsewhere, against this window's
+  last-seen copy `seenStore`; History joins field by field with `mergeRecords`), then write. A `storage` listener
+  does the same when another window saves and redraws the page. serve.py `save_history_copy` keeps the previous
+  copy as a named backup ("before N orders left History") whenever a save drops an order that isn't a mailer
+  entry, even below `HISTORY_LOSS`. New test in `history.test.js` (two windows, with and without the event).
+- The user brought the three orders back with **Bring back an earlier History**: the saved copy has 159 orders.
+  Ship Desk was restarted on 2026-12-23 at the user's word. Offline cache v65.
+- The shortcut opened a browser tab: `Saved/open.json` didn't exist on this PC, so the own-window choice had never
+  been saved. Set to own window (`POST /api/open-mode?window=1`), told the user.
+- One order's envelope "wasn't scanned": label made 2026-12-20, after the 1.1.21 fix. Its saved label PDF has all
+  65 bars, the same as TCGplayer's slip, 22 bars per inch, 0.145 in tall; History had the barcode number. The scan
+  showed up on the tracking page two days after mailing. Nothing to fix.
+- This save also commits Codex's work of 2026-12-16 (redesign, themes and icons, delivery animation, 1.1.22 to
+  1.1.24), which was sitting uncommitted. 264 checks (240 browser, 24 server) passed; installer and zip 1.1.25 built and tested. Not published.
+- Open: a phone on Tailscale that drops off shows "PC offline" (2026-12-16: the iPhone had left the tailnet).
+- Resources 2026-12-23 19:43: Shipping 1 process, CPU 0%, RAM 42 MB, port 5091, disk 1244 MB; whole PC CPU 9% of 32 threads, RAM 32 of 64 GB, GPU 19%.
+
+### 2026-12-16 — Delivery animation, 1.1.24
+- Animated the clouds, pin, route, road, van and wheels in `app/delivery.svg`. The pause button stores
+  `KEYS.scenePaused` across colors and visits. Reduced motion overrides playback and hides the control.
+  Added shorter transitions to theme choices, step changes, import and phone controls. Offline caches v64 and phone v24.
+- Compared frames in Edge with temporary data. The scene moved during play and after resume. No pixels changed
+  during pause or reduced motion. Checked 390 px width, Windows upgrade from 1.1.23 and portable launch.
+- Verified `dist/ShipDesk-1.1.23-before-motion.zip` before editing. Preview in `dist/ShipDesk-1.1.24-motion.mp4`.
+
+### 2026-12-16 — Color themes and app icons, 1.1.23
+- Verified the upgrade from 1.1.22, portable launch and packaged icon files. Updated the guide screenshots
+  and banner with the new logo. The phone color test runs before the shared pairing and upload sequence.
+- The Themes menu changes the colors of the workspace, van and landscape. The PC saves the color and
+  System, Light or Dark mode separately. Phone Photos has a color wheel and follows the device's mode.
+  Label and packing slip settings stay separate. Updated the offline copies to v63 and phone v23.
+- Replaced the logo with a winged parcel. The Windows desktop shortcut uses `shipdesk.ico`.
+  Windows loaded all nine sizes from 16 to 256 pixels. The phone and browser icons use the same artwork.
+- Verified the local rollback ZIP `dist/ShipDesk-1.1.22-before-themes.zip` before editing. Use this to keep
+  the dashboard redesign or the earlier 1.1.21 snapshot to go back to the original. Both exclude orders and photos.
+
+### 2026-12-16 — Browser and desktop redesign, 1.1.22
+- Rollback marker `pre-redesign-2026-12-16` points to the clean 1.1.21 tree at `ed1ba21`.
+  Verified `dist/ShipDesk-before-redesign-2026-12-16.zip` against that marker. It contains the app,
+  server, cache check and guide. It excludes buyer data, settings and photos.
+- Added a local animated delivery scene, a light/dark switch, a folding setup checklist, a live batch summary
+  and a sticky step bar with the filtered print count. History puts the order table below a compact money summary.
+  The sliders button opens settings and backup. Click the status at the top right for power and startup options.
+- Sample orders ask before replacing a batch. Preview links keep a saved batch. Updated the guide and the
+  screenshot helper. Checked the desktop and narrow layouts using sample orders on a temporary server.
+- The History test now waits for the restore to finish and verifies the number on disk. A camera test caught
+  a gap between removing an uploaded photo from the queue and counting it on the phone. The count now updates
+  before picture cleanup, so reopening the scanner during cleanup sees the completed order.
+- Offline caches shipdesk-v62 and shipdesk-phone-v22. Built and tested the installer and portable ZIP in
+  `dist`. No live restart, installation over the user's copy, push or release.
+
 ### 2026-12-15: TCGplayer's new packing slip (barcode missing on labels); 1.1.21
 - User: "the last label is not adding the tracking bar code?". Cause: the slip of 2026-12-15 prints the order details
   (date, buyer, seller) in a column on the right; the seller's name sits 3.3 pt from the barcode's baseline, so

@@ -93,7 +93,7 @@ import urllib.parse
 import webbrowser
 import datetime
 
-APP_VERSION = "1.1.21"
+APP_VERSION = "1.1.25"
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "app")
 
@@ -1352,6 +1352,15 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                                        f"history-{now[:10]} {now[11:].replace(':', '-')} before {lost} orders lost shipped or tracking.json")
                     write_json(path, old)
                 print(f"{time.strftime('%Y-%m-%d %H:%M:%S')} History: {lost} orders lost their shipped mark or tracking; the copy before is kept as {os.path.basename(path)}")
+            # The same for orders that would leave History altogether (2026-12-23: a window left open for days saved
+            # its older History over three newer orders). A mailer that got its order number changes its key: not a loss.
+            gone = [k for k, r in was.items() if isinstance(r, dict) and k not in hist and not str(k).startswith("mailer:")]
+            if gone and lost < HISTORY_LOSS:
+                with lock:
+                    path = unique_path(os.path.join(self.history_dir(), "Backups"),
+                                       f"history-{now[:10]} {now[11:].replace(':', '-')} before {len(gone)} orders left History.json")
+                    write_json(path, old)
+                print(f"{time.strftime('%Y-%m-%d %H:%M:%S')} History: {len(gone)} orders are no longer in it; the copy before is kept as {os.path.basename(path)}")
         if keep:
             # Before a clear: this History goes aside under its own name (kept, never tidied away), and the saved
             # copy stays as it is until the page sends the cleared one.

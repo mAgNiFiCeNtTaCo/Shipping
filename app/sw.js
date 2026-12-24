@@ -1,13 +1,18 @@
 // Ship Desk offline support: cache-first for the app shell, scripts, styles, vendored libraries and
 // the sample file. Change VERSION whenever app files change so every browser picks up the new copy.
 
-const VERSION = "shipdesk-v60";
+const VERSION = "shipdesk-v65";
 
 const FILES = [
   "./",
   "index.html",
   "manifest.webmanifest",
   "icon.svg",
+  "apple-touch-icon.png",
+  "icon-192.png",
+  "icon-512.png",
+  "delivery.svg",
+  "import.svg",
   "css/app.css",
   "js/app.js",
   "js/store.js",

@@ -1,13 +1,32 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#136f63"/>
-  <path d="M256 92 410 168v176L256 420 102 344V168Z" fill="#f6e7c8"/>
-  <path d="M256 92 410 168 256 244 102 168Z" fill="#fff6e4"/>
-  <path d="M256 244v176L102 344V168Z" fill="#ead2a4"/>
-  <path d="M179 130 333 206v56l-30 14v-55L149 145Z" fill="#d9a441"/>
-  <g transform="rotate(-26.3 256 244)">
-    <rect x="282" y="268" width="128" height="86" rx="12" fill="#ffffff" stroke="#136f63" stroke-width="8"/>
-    <rect x="300" y="288" width="62" height="10" rx="5" fill="#136f63"/>
-    <rect x="300" y="308" width="92" height="10" rx="5" fill="#136f63" opacity=".55"/>
-    <rect x="300" y="326" width="74" height="10" rx="5" fill="#136f63" opacity=".55"/>
+  <title>Ship Desk</title>
+  <defs>
+    <linearGradient id="tile" x1=".2" y1="0" x2=".85" y2="1">
+      <stop stop-color="#35baff"/><stop offset=".43" stop-color="#2765fc"/><stop offset="1" stop-color="#2822b8"/>
+    </linearGradient>
+    <linearGradient id="wing" x2=".85" y2=".6">
+      <stop stop-color="#76eaff"/><stop offset="1" stop-color="#f5fdff"/>
+    </linearGradient>
+    <linearGradient id="lid" x2="0" y2="1">
+      <stop stop-color="white"/><stop offset="1" stop-color="#bce9ff"/>
+    </linearGradient>
+    <linearGradient id="tape" x2="0" y2="1">
+      <stop stop-color="#ffed88"/><stop offset="1" stop-color="#ffb322"/>
+    </linearGradient>
+    <path id="top" d="M158 149 280 84Q294 77 308 84L431 149 294 221Z"/>
+    <path id="front" d="M309 248 446 176V334Q446 348 433 355L309 422Z"/>
+    <path id="side" d="M56 185H151L279 251V422L153 355Q141 349 141 336V316H116Q97 316 86 296L77 277H195L145 251H114Q87 251 73 222Z"/>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#tile)"/>
+  <rect x="5" y="5" width="502" height="502" rx="111" stroke="#fff" stroke-opacity=".2" stroke-width="8" fill="none"/>
+  <g id="mark">
+    <g transform="translate(0 13)" fill="#121780" opacity=".35">
+      <use href="#top"/><use href="#front"/><use href="#side"/>
+    </g>
+    <use href="#top" fill="url(#lid)"/>
+    <use href="#front" fill="#fff"/>
+    <use href="#side" fill="url(#wing)"/>
+    <path fill="url(#tape)" d="M217 118 260 95 397 167 353 190Z"/>
+    <path fill="#ffae20" d="M353 225 397 202V281L375 278 353 304Z"/>
   </g>
 </svg>

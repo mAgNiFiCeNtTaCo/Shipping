@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 180" fill="none">
+  <defs>
+    <linearGradient id="sky" x2=".3" y2="1">
+      <stop stop-color="#2964ed"/><stop offset=".65" stop-color="#72c1ff"/><stop offset="1" stop-color="#ffecbd"/>
+    </linearGradient>
+    <linearGradient id="body" x2=".2" y2="1">
+      <stop stop-color="white"/><stop offset=".7" stop-color="#eff6ff"/><stop offset="1" stop-color="#afccfd"/>
+    </linearGradient>
+    <linearGradient id="glass" x2=".6" y2="1">
+      <stop stop-color="#67baff"/><stop offset=".4" stop-color="#2566c4"/><stop offset="1" stop-color="#0e286c"/>
+    </linearGradient>
+    <linearGradient id="sun" x2="0" y2="1">
+      <stop stop-color="#fff7c3"/><stop offset="1" stop-color="#ffb741"/>
+    </linearGradient>
+    <g id="fir" fill="currentColor"><path d="M0 0l-7 17h3l-7 13h5l-8 13h28L6 30h5L4 17h3Z"/><path stroke="currentColor" stroke-width="3" d="M0 42v9"/></g>
+    <g id="cloud" fill="#def4ff">
+      <path d="M0 17q3-6 14-6c2-9 11-12 20-8 8-15 31-14 36 3q11-4 15 6 12 0 14 5Z"/>
+      <rect x="60" y="21" width="52" height="2" rx="1"/>
+    </g>
+    <g id="tire">
+      <rect x="0" y="-15" width="9" height="30" fill="#0a205b"/><circle cx="9" r="15" fill="#0a205b"/>
+      <circle r="15" fill="#102c6a"/><circle r="9" fill="#90bafa"/><circle r="6.5" fill="#34589b"/><circle r="3" fill="#daf1ff"/>
+      <path d="M-8-3A9 9 0 0 1 8-3" stroke="#fff" stroke-width="2"/>
+      <path class="rim" d="M0-3V-6M0 3V6M-3 0H-6M3 0H6" stroke="#bfdcff" stroke-width="1.6"/>
+    </g>
+  </defs>
+  <style>
+    /* Only the scenery and vehicle paint change with the workspace. */
+    .jade:target ~ .tint { filter: hue-rotate(-57deg) saturate(.88); }
+    .violet:target ~ .tint { filter: hue-rotate(43deg); }
+    .sunset:target ~ .tint { filter: hue-rotate(158deg) saturate(1.2); }
+    .berry:target ~ .tint { filter: hue-rotate(113deg); }
+    .slate:target ~ .tint { filter: saturate(.26); }
+    @media (prefers-reduced-motion:no-preference) {
+      #route {animation: travel 6s linear infinite}
+      #van {animation: arrive 1.4s cubic-bezier(.2,.75,.28,1), cruise 9s 1.4s ease-in-out infinite}
+      #cab {animation: suspension 1.8s ease-in-out infinite}
+      /* Road stripes repeat every 133 units, wheels travel 94 per revolution. */
+      #stripes {animation: roll 1.9s linear infinite}
+      #curb {animation: roll .4s linear infinite}
+      /* The reused tire inherits its animation through the SVG use element. */
+      .rim {animation: var(--wheel-motion, spin 1.35s linear infinite)}
+      .still:target ~ .tint {--wheel-motion: none}
+      #wind {animation: rush 1.65s ease-in-out infinite}
+      #marker {animation: land .8s .55s ease-out both}
+      #pin {animation: float 4s 1.35s ease-in-out infinite}
+      #clouds {animation: drift 85s linear infinite}
+      #sunlight {animation: glow 7s ease-in-out infinite}
+      :root:has(.still:target) * {animation: none !important}
+      @keyframes travel {to {stroke-dashoffset:-130}}
+      @keyframes roll {to {stroke-dashoffset:var(--repeat)}}
+      @keyframes spin {to {transform:rotate(360deg)}}
+      @keyframes arrive {from {transform:translateX(-172px)}}
+      @keyframes cruise {33% {transform:translateX(13px)} 72% {transform:translateX(-10px)}}
+      @keyframes suspension {24%,76% {transform:translateY(-1.4px)} 50% {transform:translateY(.4px)}}
+      @keyframes rush {50% {transform:translateX(-14px);opacity:.42}}
+      @keyframes land {0% {transform:translateY(-25px);opacity:0} 62% {transform:translateY(4px)} 85% {transform:translateY(-2px)}}
+      @keyframes float {50% {transform:translateY(-5px)}}
+      @keyframes drift {to {transform:translateX(-780px)}}
+      @keyframes glow {50% {opacity:.42}}
+    }
+  </style>
+  <g id="ocean"/><g id="ocean-still" class="still"/>
+  <g id="jade" class="jade"/><g id="jade-still" class="jade still"/>
+  <g id="violet" class="violet"/><g id="violet-still" class="violet still"/>
+  <g id="sunset" class="sunset"/><g id="sunset-still" class="sunset still"/>
+  <g id="berry" class="berry"/><g id="berry-still" class="berry still"/>
+  <g id="slate" class="slate"/><g id="slate-still" class="slate still"/>
+  <path class="tint" fill="url(#sky)" d="M0 0h780v180H0z"/>
+  <g id="sunlight"><circle cx="565" cy="85" r="76" fill="#fff" opacity=".07"/><circle cx="565" cy="85" r="58" fill="#fff" opacity=".14"/></g>
+  <circle cx="565" cy="85" r="44" fill="url(#sun)"/>
+  <g class="tint">
+  <g id="clouds" opacity=".79">
+    <g id="skyline">
+    <use href="#cloud" transform="translate(180 55) scale(.83)"/><use href="#cloud" transform="translate(443 21) scale(.55)"/>
+    <use href="#cloud" transform="translate(692 22) scale(.89)"/><use href="#cloud" transform="translate(542 58) scale(.51)"/>
+    </g>
+    <use href="#skyline" x="780"/>
+  </g>
+  <path d="m0 121 117-29 56 12 87-35 32 8 59-22 90 48 39-13 63 19 98-29 35 12 73-32 31 16v78H0Z" fill="#649be9"/>
+  <path d="m286 79 65-24 41 22-29-9-5 3-11-7-13 7-2-3ZM693 85l56-25 31 16-29-8-6 5-5-2Z" fill="#b4deff"/>
+  <path d="m0 115 138 2 59-24 60 12 58-24 77 31 112 12 104-30 24 5 78-24 70 18v67H0Z" fill="#447ee0"/>
+  <path fill="#3268c8" d="M63 141V91h23v14h6V76h23v40h8V96h28v22h8V89h18v17h23v17h17v-12h16v20h40v13h258v-27h32v-12h16v21h8V98h6v-8h10v8h7v14h14V81h21v38h8v-16h29v31h10v-19h23v29H63Z"/>
+  <path stroke="#ffebbb" stroke-width="2" stroke-dasharray="3 4" d="M627 89h16m-16 5h16m-16 6h16m-50 6h11m-11 5h11M97 85h17m-17 6h17m46 7h15"/>
+  <path d="M0 130q150-38 282-3t219 5q111-25 156-8t123-9v54H0Z" fill="#2657bf"/>
+  <g color="#2557be">
+    <use href="#fir" x="259" y="94"/><use href="#fir" x="280" y="103"/><use href="#fir" x="325" y="87"/>
+    <use href="#fir" x="675" y="85"/><use href="#fir" x="731" y="85"/><use href="#fir" x="656" y="99"/>
+  </g>
+  <path d="M0 143q68-53 193-13 89-11 137 4 140-25 263 3 46-28 111-10l76-27v80H0Z" fill="#173d9f"/>
+  <g color="#173d9f">
+    <use href="#fir" transform="translate(761 32) scale(2)"/><use href="#fir" transform="translate(725 62) scale(1.4)"/>
+    <use href="#fir" x="698" y="82"/><use href="#fir" x="211" y="84"/><use href="#fir" transform="translate(181 54) scale(1.68)"/>
+    <use href="#fir" x="307" y="93"/><use href="#fir" x="640" y="97"/>
+  </g>
+  <path id="route" d="M30 109C136 176 208 30 334 31S534 101 665 62" stroke="white" stroke-width="2.1" stroke-linecap="round" stroke-dasharray="5 8" opacity=".93"/>
+  </g>
+  <g id="marker">
+    <ellipse cx="665" cy="64" rx="10" ry="2.5" fill="#2865de" opacity=".5"/>
+    <g id="pin">
+    <path d="M665 63c-5-5-19-18-19-30a19 19 0 1 1 38 0c0 12-14 25-19 30Z" fill="#ff9b26" stroke="#fff" stroke-width="3"/>
+    <circle cx="665" cy="33" r="7.5" fill="#fff"/>
+    </g>
+  </g>
+  <g class="tint">
+  <path stroke="#95bafa" stroke-width="3" d="M0 144h780"/><path id="curb" style="--repeat:28" stroke="#497fe3" stroke-width="2" stroke-dasharray="4 24" d="M0 149h780"/>
+  <path fill="#102d80" d="M0 151h780v29H0z"/>
+  <path id="stripes" style="--repeat:133" stroke="#88b4ff" stroke-width="2.5" stroke-dasharray="73 60" d="M-22 165h820"/>
+  <path stroke="#346be2" stroke-width="4" d="M0 178h780"/>
+  <g id="van">
+    <ellipse cx="473" cy="155" rx="139" ry="5" fill="#071c57"/>
+    <path id="wind" stroke="#c3e6ff" stroke-width="3" stroke-linecap="round" d="M276 115h84m-42-14h39m-68 27h61m-24-49h47"/>
+    <path fill="#091f53" d="M372 114h195v31H372z"/><use href="#tire" x="555" y="141"/>
+    <g id="cab">
+    <path fill="url(#body)" d="M352 138V64q0-12 13-12h111q23 0 32 14l22 36 7 37H352Z"/>
+    <path fill="#d9eaff" d="M478 52h36q19 0 29 14l23 34 16 8q6 4 6 15v16h-59l-9-37-17-34q-6-12-25-16Z"/>
+    <path d="M490 53h24q18 0 28 13l22 33" stroke="#fff" stroke-width="3"/>
+    <path fill="url(#glass)" d="M511 68h32l21 32h-37z"/>
+    <path fill="#a8dcff" opacity=".48" d="M517 70h13l-1 28ZM553 98l-5-19 13 19Z"/>
+    <path fill="url(#glass)" d="M468 73q0-6 6-6h15q8 0 12 8l12 24h-45Z"/>
+    <path fill="#b9e8ff" opacity=".45" d="M471 72h19l-19 21zm1 25 24-25 3 4-22 21Z"/>
+    <path d="M456 60v70m8-26v27h31m-124-31h72q5 0 5-6V69q0-5-5-5h-72q-6 0-6 6v24q0 6 6 6Z" stroke="#c0d7f8"/>
+    <path d="M352 112h169l4 9H352z" fill="#2964f0"/><path d="M352 122h172v3H352z" fill="#719ffc"/>
+    <path d="M516 101h49l16 8q7 4 7 14v17h-68Z" fill="#f7fbff"/><path d="m517 101 16 12h51l-20-12Z" fill="#c5deff"/>
+    <path d="M546 119h32l-3 13h-26z" fill="#123271"/><path d="M550 123h25m-24 5h23" stroke="#5478b8" stroke-width="2"/>
+    <path d="M526 118h16v7h-13zm55 0h7v7h-9Z" fill="#ffbd39"/>
+    <path d="M351 133h172l6 4h61v8h-60l-8-3H351Z" fill="#173674"/>
+    <path d="M550 136h21v6h-21z" fill="#c1deff"/>
+    <path d="M352 104v17" stroke="#ff674b" stroke-width="6"/>
+    <path d="M467 105h9m38-11h8" stroke="#143982" stroke-width="4" stroke-linecap="round"/>
+    <rect x="505" y="88" width="12" height="11" rx="3" fill="#24478b"/>
+    <path fill="#0e2b64" d="M369 142a19 19 0 1 1 38 0Zm123 0a19 19 0 1 1 38 0Z"/>
+    <path transform="translate(382 59) scale(.092)" fill="#2964ed" d="M158 149 280 84Q294 77 308 84L431 149 294 221Z M309 248 446 176V334Q446 348 433 355L309 422Z M56 185H151L279 251V422L153 355Q141 349 141 336V316H116Q97 316 86 296L77 277H195L145 251H114Q87 251 73 222Z"/>
+    </g>
+    <use href="#tire" x="388" y="141"/><use href="#tire" x="511" y="141"/>
+  </g>
+  <g color="#0b246b"><use href="#fir" transform="translate(786 54) scale(3)"/><use href="#fir" transform="translate(740 115) scale(1.6)"/></g>
+  </g>
+</svg>

@@ -232,6 +232,15 @@ def main():
 
 
 def app_shots(base):
+    # Capture the actual sections for the guide. Their position changes with
+    # checklist progress, notifications and the height of the batch summary.
+    guide = os.path.join(HERE, "readme")
+    os.makedirs(guide, exist_ok=True)
+    for name, step, height, scheme in [("plan", 2, 950, "light"), ("plan-dark", 2, 950, "dark"), ("print", 3, 668, "light")]:
+        ready = f"!!window.shipdesk && shipdesk.state.orders.length === 10 && (document.querySelector('#step{step}').scrollIntoView(), true)"
+        live_shot(base + "?sample", os.path.join(guide, name + ".png"), 1280, height, scheme, ready=ready)
+    live_shot(base + "tests/history-preview.html", os.path.join(guide, "history.png"), 1280, 1150,
+              ready="!!window.shipdesk && document.querySelectorAll('#history-table tbody tr').length === 10")
     for w, h in [(1280, 4200), (500, 7600)]:
         light, dark = ["--blink-settings=preferredColorScheme=1"], ["--force-dark-mode", "--blink-settings=preferredColorScheme=0"]
         shot(base, f"app-{w}-empty.png", w, h, light)

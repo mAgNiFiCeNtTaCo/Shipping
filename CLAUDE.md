@@ -13,6 +13,13 @@ explain in plain words and finish jobs end to end.
 
 ## Layout
 - `app/index.html`, `app/css/app.css`, `app/js/app.js` + `store.js`: the page and its saved settings (localStorage).
+- The desktop window and browser tab share this page. `bindViews` opens History's `#settings-panel` and calls
+  `bindAppearance` for mode (`KEYS.theme`) and color (`KEYS.palette`). Phone Photos uses `shipdesk.phone.palette`
+  and system light/dark mode. Keep the two color lists in sync. The header status opens the power controls.
+  `bindSteps` highlights the visible section. `renderOutput` updates the sticky print count and batch summary.
+  The delivery scene (`app/delivery.svg`) and folder (`app/import.svg`) are local and cached in sw.js.
+- `app/icon.svg` is the source for the Windows and mobile icons. Run `python tools/build_installer.py --icons-only`
+  after changing it to refresh `shipdesk.ico`, `apple-touch-icon.png` and the two manifest PNGs. Bump both caches.
 - `app/js/csv.js`, `plan.js`, `tracking.js`, `paste.js`: reading files, shipping plan + stamps, tracking/import files, pasted addresses.
 - `app/js/pirate.js`: Pirate Ship's Shipments export (Reports -> View All Shipments -> Export, an .xlsx; .csv works too)
   -> tracking numbers. `readXlsx` unzips with the browser's DecompressionStream (no library), `readShipments`,
@@ -163,6 +170,13 @@ explain in plain words and finish jobs end to end.
   Settings `#money-form` -> `KEYS.money` (changed values only). Percentages (2026-12-03): `feesPct`, `costsPct`
   (fees + stamps + labels + supplies) and `keptPct`, all of cards + shipping paid, shown under the fees and Money
   made rows. It does not know what the cards cost the seller.
+- Several windows (2026-12-23: a window open for a week saved its old History over three orders made in another
+  one). store.js `load` answers from the window's memory; `loadStored` reads the browser's storage itself. app.js
+  `saveHistory` / `saveShipped` call `takeHistory` / `takeShipped` first (`takeOtherWindows`: what other windows
+  added, changed or removed since this window's last-seen copy, `seenStore` / `noteStore`), and a `storage`
+  listener merges and redraws when another window saves. Never write `KEYS.history` or `KEYS.shipped` straight
+  from `state`. serve.py `save_history_copy` keeps a named backup ("before N orders left History") when a save
+  drops any order that isn't a `mailer:` entry.
 - History can't lose tracking in bulk (2026-11-28, the user's rule): no clear buttons. serve.py `save_history_copy`
   puts the saved copy aside as a named backup when a save takes shipped/tracking off `HISTORY_LOSS` (5) or more
   orders; `GET /api/history-backups` + `/api/history-backup?name=` (`HISTORY_BACKUP_OK`); History page **Bring back
@@ -306,7 +320,8 @@ the zip), and run it only when they ask (blocked in auto mode before; ran fine o
 - Screenshots: `python docs/make_screens.py` (every shot on a private server with a throwaway Saved folder and fake
   Tailscale, since 2026-11-28; `phone` = only the phone shots). Never point it at a Ship Desk on the real Saved folder:
   a page takes the phone's waiting tracking numbers when it opens. Then `python tools/make_readme_art.py` re-crops
-  `docs/readme/*.png` (crop boxes in `CROPS`; a fresh browser shows the setup checklist, so step 2 starts at y 1625).
+  the phone and PDF pictures in `docs/readme/`. The plan, print and history pictures come directly from
+  `app_shots` in `docs/make_screens.py`, which scrolls to the section before capture.
   `app/tests/history-preview.html` dates its sample orders 1 and 3 days back, so "Last 14 days" has them.
 
 ## Rules

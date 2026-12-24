@@ -19,10 +19,7 @@ EDGE = next(p for p in [r"C:\Program Files (x86)\Microsoft\Edge\Application\msed
 
 # name -> (screenshot, crop box left, top, right, bottom, width to save at)
 CROPS = {
-    "plan": ("app-1280-sample.png", (60, 1625, 1220, 2625), 1160),
-    "plan-dark": ("app-1280-sample-dark.png", (60, 1625, 1220, 2625), 1160),
-    "print": ("app-1280-sample.png", (60, 2635, 1220, 3245), 1160),
-    "history": ("app-1280-history.png", (60, 130, 1220, 1400), 1160),
+    # docs/make_screens.py captures plan, plan-dark, print and history directly.
     "phone": ("phone-390.png", (0, 0, 390, 760), 390),
     "scan": ("phone-390-scan.png", (0, 0, 390, 844), 390),
     "labels": ("pdf-thermalCut.png", (0, 0, 600, 445), 600),
@@ -46,7 +43,7 @@ def crop_all():
         print("wrote", name + ".png", im.size)
 
 
-def draw_svg(svg, png, w, h, background="#0f5a50"):
+def draw_svg(svg, png, w, h, background="#102c70"):
     """Draws an SVG with headless Edge, centred on a w x h page."""
     tmp = tempfile.mkdtemp()
     try:

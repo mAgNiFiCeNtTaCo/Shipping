@@ -17,7 +17,7 @@ async function waitFor(fn, what, ms = 10000) {
 
 const PC = { "X-Ship-Desk": "1" };
 const VIA_TAILSCALE = { "X-Forwarded-For": "100.111.33.25", "Tailscale-User-Login": "someone@example.com" };
-const PHONE_LS = ["code", "orders", "kind", "pick", "recent", "filter"].map((k) => "shipdesk.phone." + k);
+const PHONE_LS = ["code", "orders", "kind", "pick", "recent", "filter", "palette"].map((k) => "shipdesk.phone." + k);
 
 function clearAll() {
   for (const k of Object.values(KEYS)) remove(k);
@@ -95,6 +95,22 @@ const photosOnPc = async () => (await (await fetch("/api/photos", { headers: PC 
 const sampleText = async () => (await fetch("../samples/tcgplayer-sample.csv")).text();
 
 const tests = {
+  "phone: the photo page remembers its own color before pairing": async () => {
+    clearAll();
+    const { win, doc } = await openPhone();
+    const picker = doc.querySelector("#phone-palette");
+    eq(picker.options.length, 6);
+    picker.value = "berry";
+    picker.dispatchEvent(new win.Event("change", { bubbles: true }));
+    eq(doc.documentElement.dataset.palette, "berry");
+    dropFrames();
+    const again = await openPhone();
+    eq(again.doc.documentElement.dataset.palette, "berry");
+    eq(again.doc.querySelector("#phone-palette").value, "berry");
+    dropFrames();
+    clearAll();
+  },
+
   "server: through Tailscale only the phone page and the phone API answer": async () => {
     const get = (path, headers = {}) => fetch(path, { headers: { ...VIA_TAILSCALE, ...headers }, cache: "no-store" });
     eq((await get("/index.html")).status, 404, "PC app page");

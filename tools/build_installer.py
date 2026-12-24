@@ -4,6 +4,7 @@ objects to the unsigned installer).
 
     python tools/build_installer.py                     # build APP_VERSION (serve.py)
     python tools/build_installer.py --if-changed --test # what /save-progress runs (the user's wish, 2026-10-26)
+    python tools/build_installer.py --icons-only        # export desktop and mobile icons from app/icon.svg
     python tools/build_installer.py --zip-only --test   # only the zip, for a version whose installer is built already
 
 --if-changed: build only when what goes into the installer changed since the last build (a fingerprint of serve.py
@@ -188,8 +189,8 @@ def copy_app(dest):
     shutil.copy2(os.path.join(ROOT, "serve.py"), dest)
 
 
-def make_icon(dest):
-    """app\\icon.svg drawn by Edge at 256 px (see-through corners), then every size Windows uses, in one .ico."""
+def make_icon(dest, web=False):
+    """Render rounded Windows icons and full-bleed mobile icons from the same mark."""
     from PIL import Image
     edge = next((p for p in EDGE if os.path.isfile(p)), None)
     if not edge:
@@ -198,15 +199,22 @@ def make_icon(dest):
     try:
         page = os.path.join(tmp, "icon.html")
         svg = open(os.path.join(ROOT, "app", "icon.svg"), encoding="utf-8").read()
-        with open(page, "w", encoding="utf-8") as f:
-            f.write('<!doctype html><html><body style="margin:0;background:transparent">'
-                    f'<div style="width:256px;height:256px">{svg.replace("<svg ", "<svg width=\"256\" height=\"256\" ", 1)}</div></body></html>')
-        png = os.path.join(tmp, "icon.png")
-        subprocess.run([edge, "--headless=new", "--disable-gpu", "--hide-scrollbars", f"--user-data-dir={os.path.join(tmp, 'p')}",
-                        "--default-background-color=00000000", "--window-size=256,256", f"--screenshot={png}",
-                        "file:///" + page.replace("\\", "/")], check=True, capture_output=True, timeout=60)
-        img = Image.open(png).convert("RGBA").crop((0, 0, 256, 256))
-        img.save(os.path.join(dest, "shipdesk.ico"), sizes=[(16, 16), (20, 20), (24, 24), (32, 32), (40, 40), (48, 48), (64, 64), (128, 128), (256, 256)])
+        def render(size, square):
+            tile = "svg > rect:first-of-type{rx:0}svg > rect+rect{display:none}" if square else ""
+            with open(page, "w", encoding="utf-8") as f:
+                f.write(f'<!doctype html><style>body{{margin:0}}svg{{width:{size}px;height:{size}px}}{tile}</style>{svg}')
+            png = os.path.join(tmp, f"icon-{size}.png")
+            subprocess.run([edge, "--headless=new", "--disable-gpu", "--hide-scrollbars", f"--user-data-dir={os.path.join(tmp, 'p')}",
+                            "--default-background-color=00000000", "--window-size=512,512", f"--screenshot={png}",
+                            "file:///" + page.replace("\\", "/")], check=True, capture_output=True, timeout=60)
+            with Image.open(png) as sheet:
+                return sheet.convert("RGBA").crop((0, 0, size, size))
+
+        sizes = [(n, n) for n in (16, 20, 24, 32, 40, 48, 64, 128, 256)]
+        render(256, False).save(os.path.join(dest, "shipdesk.ico"), sizes=sizes, bitmap_format="bmp")
+        if web:
+            for n, name in ((180, "apple-touch-icon.png"), (192, "icon-192.png"), (512, "icon-512.png")):
+                render(n, True).convert("RGB").save(os.path.join(ROOT, "app", name))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -561,7 +569,11 @@ def main():
     ap.add_argument("--if-changed", action="store_true", help="only when the installer's contents changed since the last build")
     ap.add_argument("--test", action="store_true", help="browser tests before, tools/test_installer.py after")
     ap.add_argument("--zip-only", action="store_true", help="only the no-install zip of the current version (its installer is built already)")
+    ap.add_argument("--icons-only", action="store_true", help="export icons without building an installer")
     a = ap.parse_args()
+    if a.icons_only:
+        make_icon(ROOT, web=True)
+        return
     items = builds()
     last = items[-1] if items else None
     fp = fingerprint()

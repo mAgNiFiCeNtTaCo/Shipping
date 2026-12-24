@@ -268,6 +268,42 @@ tests["app: the History page adds up the money; Pirate Ship's label prices and y
   clearStore();
 };
 
+tests["app: a window left open doesn't save its older History over what another window did"] = async () => {
+  clearStore();
+  const { win, doc, app } = await openApp();
+  app.loadCsvText(await sampleText(), "sample.csv");
+  doc.querySelector("#btn-pdf").click();
+  const n = app.state.orders.length;
+  await waitFor(() => Object.keys(app.state.history).length === n, "every order in History");
+  const first = app.state.orders[0].id, second = app.state.orders[1].id;
+  // Another window (this test page: the same browser storage) makes labels for two more orders, marks one of this
+  // window's orders shipped with tracking, and removes one.
+  const theirs = JSON.parse(localStorage.getItem(KEYS.history));
+  recordPrinted(theirs, [order("W-1"), order("W-2")], { format: "thermalEnvelope", when: "2026-12-21 16:11" });
+  recordShipped(theirs, order(first), { tracking: "9400100000000000000031", carrier: "USPS", shipped: true }, { when: "2026-12-21 17:00" });
+  delete theirs[second];
+  localStorage.setItem(KEYS.history, JSON.stringify(theirs));
+  // The open window hears of it at once.
+  await waitFor(() => app.state.history["W-1"] && app.state.history["W-2"], "the other window's orders in this one");
+  eq([app.state.history[first].tracking, app.state.history[first].shipped, second in app.state.history], ["9400100000000000000031", true, false]);
+  doc.querySelector("#view-history").click();
+  await waitFor(() => /Buyer W-1/.test(doc.querySelector("#history-view").textContent), "them on the History page");
+  // And when it didn't hear (the page was asleep): its next save still keeps them.
+  const more = JSON.parse(localStorage.getItem(KEYS.history));
+  recordPrinted(more, [order("W-3")], { format: "thermalEnvelope", when: "2026-12-22 00:27" });
+  win.localStorage.setItem(KEYS.history, JSON.stringify(more)); // written from inside the window: it gets no "storage" event
+  await sleep(150);
+  ok(!app.state.history["W-3"], "this window hasn't heard of the third order");
+  doc.querySelector("#view-ship").click();
+  doc.querySelector("#btn-pdf").click(); // labels again here: History is saved
+  await waitFor(() => app.state.history["W-3"], "the third order taken in before saving");
+  const stored = JSON.parse(localStorage.getItem(KEYS.history));
+  eq([!!stored["W-1"], !!stored["W-2"], !!stored["W-3"], second in stored], [true, true, true, true], "nothing of the other window's is lost; the order labelled again here is back");
+  eq(stored[first].tracking, "9400100000000000000031");
+  ok(stored[app.state.orders[2].id].printCount >= 2, "this window's own work is in too");
+  clearStore();
+};
+
 tests["app: marking shipped in step 4 shows in History, and ticking in History updates step 4"] = async () => {
   clearStore();
   const { doc, app } = await openApp();
@@ -692,7 +728,7 @@ tests["copy on the PC: a cleared browser is offered the saved History; a linked 
   await waitFor(() => !visible(doc.querySelector("#history-copy")) && app.state.history["C-2"], "the restore");
   ok(app.state.history["C-1"] && Object.keys(app.state.history).length === 12, "both: the copy's 2 + this browser's 10");
   eq(app.state.shipped["C-2"] && app.state.shipped["C-2"].tracking, "9400100000000000000222", "step 4's shipped list rebuilt");
-  await waitFor(async () => (await copy()).count === 12, "the copy to follow");
+  await waitForServer(async () => (await copy()).count === 12, "the copy to follow");
   ok(doc.querySelector("#history-totals").textContent.includes("copy in Saved\\History"), "History says where the copy is");
   // Reopened: linked, nothing to ask.
   ({ doc, app, win } = await openApp("#history"));
@@ -715,7 +751,9 @@ tests["copy on the PC: a cleared browser is offered the saved History; a linked 
   doc.querySelector(`#history-backups button[data-backup="${kept.name}"]`).click();
   await waitFor(() => app.state.history["C-2"].tracking === "9400100000000000000222", "the tracking number back");
   eq([Object.values(app.state.history).filter((r) => r.shipped).length, app.state.shipped["C-2"].tracking], [tracked, "9400100000000000000222"], "every shipped mark is back, step 4 too");
-  ok(/History brought back from the backup/.test(doc.querySelector("#history-msg").textContent), doc.querySelector("#history-msg").textContent);
+  // Tracking changes in memory first. The success message follows the server save.
+  await waitFor(() => /History brought back from the backup/.test(doc.querySelector("#history-msg").textContent), "restore confirmation");
+  eq((await copy()).history["C-2"].tracking, "9400100000000000000222", "restored tracking saved on disk");
   // Another browser with its own, different History: Keep makes it the copy.
   ok((await put(h)).ok);
   clearStore();
@@ -727,7 +765,7 @@ tests["copy on the PC: a cleared browser is offered the saved History; a linked 
   await waitFor(() => visible(doc.querySelector("#history-copy")), "the offer (different History)");
   win.confirm = () => true;
   doc.querySelector("#btn-history-keep").click();
-  await waitFor(async () => (await copy()).count === 5, "this browser's 5 orders to become the copy");
+  await waitForServer(async () => (await copy()).count === 5, "this browser's 5 orders to become the copy");
   ok(!visible(doc.querySelector("#history-copy")), "offer gone");
   document.getElementById("history-frame").remove();
   clearStore();

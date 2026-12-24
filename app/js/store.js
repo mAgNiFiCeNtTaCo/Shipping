@@ -3,6 +3,9 @@
 // the app keeps working with the values held in memory for this visit.
 
 export const KEYS = {
+  theme: "shipdesk.theme",
+  palette: "shipdesk.palette",
+  scenePaused: "shipdesk.scenePaused",
   profiles: "shipdesk.profiles",
   activeProfile: "shipdesk.activeProfile",
   design: "shipdesk.design",
@@ -34,6 +37,18 @@ export function load(key, fallback) {
   let text = null;
   try { const s = storage(); text = s ? s.getItem(key) : null; } catch { text = null; }
   return text == null ? fallback : parse(text, fallback);
+}
+
+/**
+ * What the browser holds for `key` right now, not what this window last read or wrote: another Ship Desk window
+ * or tab may have saved since. This window's own remembered value is refreshed with it.
+ */
+export function loadStored(key, fallback) {
+  let text = null;
+  try { const s = storage(); text = s ? s.getItem(key) : null; } catch { return load(key, fallback); }
+  if (text == null) return fallback;
+  memory.set(key, text);
+  return parse(text, fallback);
 }
 
 // Called when a value couldn't be written to the browser (storage full or switched off): the page says so, because
