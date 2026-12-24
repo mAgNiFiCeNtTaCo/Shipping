@@ -5,7 +5,7 @@ Ship Desk: a local browser app that does what tcgspeedshipper.com does (our own 
 stamps, and the TCGplayer import file that marks the batch shipped.
 
 ## Where it stands (2026-12-23)
-- **1.1.26 built locally** (2026-12-23): several open windows no longer save over each other's History; it also holds the redesign, themes and delivery animation of 1.1.22 to 1.1.24. The latest published version remains 1.1.21.
+- **1.1.26 built and published** (2026-12-23, latest on GitHub): several open windows no longer save over each other's History; it also holds the redesign, themes and delivery animation of 1.1.22 to 1.1.24. 
 - Working and in daily use: real thermal labels printed and real phone photos/scans sent 2026-10-20; TCGplayer
   import confirmed 2026-10-25; real packing slip read correctly 2026-10-26. Every part has now met real data.
 - **Version 1.1.21** (built and published 2026-12-15, latest on GitHub: TCGplayer's new packing slip). **1.1.20** (built and published 2026-12-03: the money summary with its percentages; 1.1.19, the summary without them, was built the same day and never published). **1.1.18** (built and published 2026-11-28: no bulk clear of History, bring back an earlier History, plus 1.1.17's additions; 1.1.17 was built but never published). **1.1.16** (built and published 2026-11-28, latest on GitHub: health check, review round 3). 1.1.15 (published the same day: envelope tracking from the saved slips). 1.1.14 (published the same day: review fixes rounds 0-2 + own window / browser choice; 1.1.13 was built but never published); never publish 1.1.9. Windows installer for other people:
